@@ -1,0 +1,6 @@
+<access component="com_bredcshortlinks"><section name="component">
+ <action name="core.admin" title="JACTION_ADMIN"/>
+ <action name="core.manage" title="JACTION_MANAGE"/>
+ <action name="core.create" title="JACTION_CREATE"/>
+ <action name="core.edit.own" title="JACTION_EDITOWN"/>
+</section></access>

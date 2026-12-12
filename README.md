@@ -2,7 +2,17 @@
 
 BREDC Shortlinks will let authorised users create and manage short URLs from the Joomla frontend. Visitors can open a published short link without signing in. The site owner keeps the links on their own domain and controls who can create them.
 
-**Status** — Planning. This repository contains the development plan. No installable extension is available yet.
+**0.1.0 · Demo build** — Joomla 6 with MySQL/MariaDB. Includes frontend creation, manual copying, disabling and redirects. Editing, moderation, rate limits and pagination remain planned. Use trusted accounts only. Uninstall retains the links table.
+
+## Install and test
+
+1. Download [the component ZIP](dist/com_bredcshortlinks-0.1.0.zip) and upload it under System → Install → Extensions.
+2. Under Components → BREDC Shortlinks → Options, grant Create and Edit Own only to trusted groups. Super Users can test directly.
+3. Add a public **Shortlink redirect** menu item with alias `go` and hide it from menu display. Enable SEF for short paths. Without this menu item the component uses a query URL.
+4. Add a restricted **My Shortlinks** menu item or sign in on the frontend and open `index.php?option=com_bredcshortlinks&view=links`.
+5. Create an alias, copy the address and open it signed out. Disable it and check for 404. Exclude redirect routes from page caches.
+
+Run `php -d zend.assertions=1 tests/check.php` for validation tests. Build from inside src with `zip -r ../com_bredcshortlinks-0.1.0.zip .`.
 
 ## Frontend workflow
 

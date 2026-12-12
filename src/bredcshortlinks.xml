@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="component" method="upgrade">
+ <name>com_bredcshortlinks</name>
+ <author>BREDC Extensions</author>
+ <version>0.1.0</version>
+ <description>BREDC Shortlinks — create and manage short URLs on the frontend.</description>
+ <namespace path="src">Bredc\Component\Bredcshortlinks</namespace>
+ <install><sql><file driver="mysql" charset="utf8mb4">sql/install.sql</file></sql></install>
+ <files folder="site"><folder>src</folder><folder>tmpl</folder><folder>language</folder></files>
+ <administration>
+  <menu>BREDC Shortlinks</menu>
+  <files folder="admin"><folder>services</folder><folder>src</folder><folder>sql</folder><filename>access.xml</filename><filename>config.xml</filename></files>
+ </administration>
+</extension>
