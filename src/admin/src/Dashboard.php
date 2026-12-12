@@ -34,6 +34,18 @@ trait Dashboard
             ? '' : '&view=links&Itemid=' . $this->input->getInt('Itemid'));
     }
 
+    private function shortUrl(string $alias): string
+    {
+        $items = $this->app->getMenu('site')->getItems('component', self::COMPONENT) ?: [];
+        foreach ($items as $item) {
+            if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
+                return Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='
+                    . (int) $item->id . '&code=' . $alias, false, 0, true);
+            }
+        }
+        return Uri::root() . 'index.php?option=' . self::COMPONENT . '&view=go&code=' . $alias;
+    }
+
     private function dashboard(): void
     {
         $owner = $this->scope();
@@ -46,9 +58,9 @@ trait Dashboard
         $base = $this->baseUrl();
         $action = Uri::base() . $base;
         $wa = $this->app->getDocument()->getWebAssetManager();
-        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=021');
+        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=022');
         $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
-        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=021', [],
+        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=022', [],
             ['defer' => true], ['bredc.qr']);
         require JPATH_ADMINISTRATOR . '/components/com_bredcshortlinks/tmpl/links/default.php';
     }

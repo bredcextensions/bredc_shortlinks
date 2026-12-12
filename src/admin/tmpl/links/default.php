@@ -16,7 +16,7 @@ $fields = static function ($item) use ($page, $e, $search) {
         . HTMLHelper::_('form.token');
 };
 ?>
-<section class="bsl">
+<section class="bsl<?= $admin ? ' bsl-admin' : '' ?>">
     <header class="bsl-row">
         <h1><?= $t($admin ? 'ALL' : 'TITLE') ?></h1>
         <span><?= $t('RESULTS') ?> · <?= $total ?></span>
@@ -36,60 +36,8 @@ $fields = static function ($item) use ($page, $e, $search) {
         <?php endif ?>
     </form>
     <?php if (!$items) : ?><p><?= $t('EMPTY') ?></p><?php endif ?>
-    <?php if (!$admin && $items) : ?>
+    <?php if ($items) : ?>
         <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/rows.php'; ?>
-    <?php elseif ($admin) : ?>
-    <?php foreach ($items as $item) :
-        $active = $item->published && !$item->blocked;
-        $state = $item->blocked ? 'BLOCKED' : ($active ? 'ACTIVE' : 'INACTIVE');
-        ?>
-        <article class="bsl-card">
-            <div class="bsl-row">
-                <h2><?= $e($item->alias) ?></h2>
-                <span class="bsl-status <?= $active ? 'bsl-on' : '' ?>"><?= $t($state) ?></span>
-                <span><?= $t('CLICKS') ?> · <?= (int) $item->clicks ?></span>
-                <?php if ($admin) : ?><span><?= $t('OWNER') ?> #<?= (int) $item->owner_id ?></span><?php endif ?>
-                <small><?= $e($item->created) ?> UTC</small>
-            </div>
-            <p dir="auto"><?= $e($item->destination) ?></p>
-            <div class="bsl-row">
-                <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
-                    <form method="post" action="<?= $e($action) ?>">
-                        <?php $fields($item); ?>
-                        <button class="btn btn-outline-secondary" name="operation" value="<?= $item->published ? 'disable' : 'enable' ?>">
-                            <?= $t($item->published ? 'DISABLE' : 'ENABLE') ?>
-                        </button>
-                        <?php if ($admin) : ?>
-                            <button class="btn btn-outline-danger" name="operation" value="<?= $item->blocked ? 'unblock' : 'block' ?>">
-                                <?= $t($item->blocked ? 'UNBLOCK' : 'BLOCK') ?>
-                            </button>
-                        <?php endif ?>
-                    </form>
-                <?php endif ?>
-            </div>
-            <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
-                <details>
-                    <summary><?= $t('EDIT') ?></summary>
-                    <form class="bsl-row" action="<?= $e($action) ?>" method="post">
-                        <?php $fields($item); ?>
-                        <input class="form-control" type="url" name="destination" maxlength="2048" required
-                            aria-label="<?= $t('URL') ?>" value="<?= $e($item->destination) ?>">
-                        <button class="btn btn-primary" name="operation" value="edit"><?= Text::_('JSAVE') ?></button>
-                    </form>
-                </details>
-            <?php endif ?>
-            <?php if ($canDelete && ($admin || !$item->blocked)) : ?>
-                <details>
-                    <summary><?= $t('DELETE') ?></summary>
-                    <form class="bsl-row" method="post" action="<?= $e($action) ?>">
-                        <?php $fields($item); ?>
-                        <label><input type="checkbox" name="confirm" value="1" required> <?= $t('CONFIRM') ?></label>
-                        <button class="btn btn-danger" name="operation" value="delete"><?= $t('DELETE') ?></button>
-                    </form>
-                </details>
-            <?php endif ?>
-        </article>
-    <?php endforeach ?>
     <?php endif ?>
     <?php if ($pages > 1) : ?>
         <nav class="bsl-row">

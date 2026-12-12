@@ -15,6 +15,11 @@
                 <input readonly class="bsl-url" <?= $active ? 'data-url' : '' ?>
                     aria-label="<?= $t('LINK') ?>" value="<?= $e($url) ?>">
                 <small title="<?= $e($item->destination) ?>"><?= $e($item->destination) ?></small>
+                <?php if ($admin) : ?>
+                    <small class="bsl-meta">
+                        <?= $t('OWNER') ?> #<?= (int) $item->owner_id ?> · <?= $e($item->created) ?> UTC
+                    </small>
+                <?php endif ?>
                 <?php if ($active) : ?>
                     <button type="button" class="btn btn-sm btn-primary" data-copy
                         data-ok="<?= $t('COPIED') ?>" data-fail="<?= $t('COPY') ?>"><?= $t('BUTTON') ?></button>
@@ -32,14 +37,19 @@
                 <span><?= $t('CLICKS') ?></span> <?= (int) $item->clicks ?>
             </div>
             <div class="bsl-actions">
-                <?php if ($canEdit && !$item->blocked) : ?>
+                <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
                     <button type="button" class="btn btn-sm btn-outline-primary"
                         popovertarget="bsl-edit-<?= $id ?>"><?= $t('EDIT_BTN') ?></button>
                     <form method="post" action="<?= $e($action) ?>">
                         <?php $fields($item); ?>
-                        <button class="btn btn-sm btn-outline-secondary" name="operation" value="<?= $active ? 'disable' : 'enable' ?>">
-                            <?= $t($active ? 'DISABLE' : 'ENABLE') ?>
+                        <button class="btn btn-sm btn-outline-secondary" name="operation" value="<?= $item->published ? 'disable' : 'enable' ?>">
+                            <?= $t($item->published ? 'DISABLE' : 'ENABLE') ?>
                         </button>
+                        <?php if ($admin) : ?>
+                            <button class="btn btn-sm btn-outline-warning" name="operation" value="<?= $item->blocked ? 'unblock' : 'block' ?>">
+                                <?= $t($item->blocked ? 'UNBLOCK' : 'BLOCK') ?>
+                            </button>
+                        <?php endif ?>
                     </form>
                     <div popover id="bsl-edit-<?= $id ?>" class="bsl-panel">
                         <h3><?= $t('EDIT') ?> · <?= $e($item->alias) ?></h3>
@@ -53,7 +63,7 @@
                         </form>
                     </div>
                 <?php endif ?>
-                <?php if ($canDelete && !$item->blocked) : ?>
+                <?php if ($canDelete && ($admin || !$item->blocked)) : ?>
                     <button type="button" class="btn btn-sm btn-outline-danger"
                         popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
                     <div popover id="bsl-delete-<?= $id ?>" class="bsl-panel">

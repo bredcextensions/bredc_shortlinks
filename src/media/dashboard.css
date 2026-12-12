@@ -34,3 +34,33 @@
     .bsl-count span { position: static; clip-path: none; display: block; font-weight: 400; }
     .bsl-actions { grid-column: 1/-1; justify-content: start; }
 }
+
+/* Keep Joomla administrator colours and fit more links on screen. */
+.bsl-admin { max-width: 66rem; font-size: .9rem; }
+.bsl-admin .bsl-row { margin-block: .5rem; gap: .5rem; }
+.bsl-admin h1 { font-size: 1.35rem; }
+.bsl-admin .bsl-list, .bsl-admin .bsl-panel {
+    background: var(--body-bg, var(--bs-body-bg, Canvas));
+    color: var(--body-color, var(--bs-body-color, CanvasText));
+    border-color: currentColor;
+    border-color: color-mix(in srgb, currentColor 22%, transparent);
+}
+.bsl-admin .bsl-grid { padding: .55rem .8rem; gap: .55rem; }
+.bsl-admin .bsl-grid + .bsl-grid { border-color: color-mix(in srgb, currentColor 18%, transparent); }
+.bsl-admin .bsl-head { font-size: .8rem; }
+.bsl-admin .bsl-link small { margin-bottom: .12rem; line-height: 1.4; }
+.bsl-admin .bsl-link .bsl-meta { opacity: .8; margin-bottom: .35rem; }
+.bsl-admin .bsl-url { font-size: .9rem; line-height: 1.4; }
+.bsl-admin .bsl-actions, .bsl-admin .bsl-actions > form { display: flex; flex-wrap: wrap; gap: .3rem; }
+.bsl-admin .btn-sm { font-size: .8rem; line-height: 1.4; padding: .2rem .45rem; min-height: 1.75rem; }
+.bsl-admin .btn-sm:not(.btn-primary):not(:hover):not(:focus) {
+    color: inherit;
+    border-color: color-mix(in srgb, currentColor 35%, transparent);
+}
+.bsl-admin .btn-sm.btn-outline-danger:not(:hover):not(:focus) { border-color: #d75a63; }
+@container (min-width: 34.01rem) {
+    .bsl-admin .bsl-grid { grid-template-columns: minmax(0,1fr) 4rem minmax(18rem,36%); }
+}
+@container (min-width: 34.01rem) and (max-width: 45rem) {
+    .bsl-admin .bsl-grid { grid-template-columns: minmax(0,1fr) 4rem 13rem; }
+}

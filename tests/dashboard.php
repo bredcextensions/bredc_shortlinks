@@ -18,7 +18,7 @@ namespace {
         unlink($dir . '/default.php');
         for ($i = 0; $i < 5; $i++) { rmdir($dir); $dir = dirname($dir); }
     });
-    $lang = parse_ini_file(SOURCE_ROOT . '/site/language/' . ($argv[1] ?? 'en-GB') . '/com_bredcshortlinks.ini', false, INI_SCANNER_RAW);
+    $lang = parse_ini_file(SOURCE_ROOT . (isset($argv[3]) ? '/admin/' : '/site/') . 'language/' . ($argv[1] ?? 'en-GB') . '/com_bredcshortlinks.ini', false, INI_SCANNER_RAW);
     class Fixture {
         function shortUrl($alias){return 'https://example.org/link/' . $alias;}
         function render($canDelete, $admin) {
@@ -28,7 +28,7 @@ namespace {
             $action = '/index.php';
             $canEdit = true;
             $items = [(object) ['alias'=>'sample', 'id'=>7, 'destination'=>'https://example.org/guide?x=1&y=2',
-                'clicks'=>42, 'published'=>1, 'blocked'=>0, 'created'=>'2026-12-12', 'owner_id'=>2]];
+                'clicks'=>42, 'published'=>1, 'blocked'=>(int) isset($GLOBALS['argv'][4]), 'created'=>'2026-12-12', 'owner_id'=>2]];
             require SOURCE_ROOT . '/admin/tmpl/links/default.php';
         }
     }
