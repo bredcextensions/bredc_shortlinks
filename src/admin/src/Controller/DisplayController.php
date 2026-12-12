@@ -14,7 +14,7 @@ final class DisplayController extends BaseController
         if ($this->app->getIdentity()->authorise('core.admin', 'com_bredcshortlinks')) {
             ToolbarHelper::preferences('com_bredcshortlinks');
         }
-        echo '<p>0.1.0 · Create a restricted My Shortlinks site menu item. Grant trusted groups Create and Edit Own in Options.</p>';
+        echo '<p>0.1.1 · Create a restricted My Shortlinks site menu item. Grant trusted groups Create and Edit Own in Options.</p>';
         return $this;
     }
 }
