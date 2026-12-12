@@ -2,11 +2,11 @@
 
 Create and manage short URLs on your own Joomla domain. A published menu item with alias `link` can turn a long destination into `https://example.org/link/guide`.
 
-**[Download the 0.2.2 demo ZIP](dist/com_bredcshortlinks-0.2.2.zip)** · Joomla 6 · MySQL or MariaDB · English and Norwegian Bokmål
+**[Download the 0.2.3 demo ZIP](dist/com_bredcshortlinks-0.2.3.zip)** · Joomla 6 · MySQL or MariaDB · English and Norwegian Bokmål
 
-## Changes in 0.2.2
+## Changes in 0.2.3
 
-The administrator dashboard now uses the same rows as the frontend, with smaller controls, owner IDs, UTC timestamps and Block or Unblock. Copy and QR use the public URL. No permission changes.
+The administrator dashboard now uses the same rows as the frontend, with smaller controls, Joomla usernames, UTC timestamps and Block or Unblock. Copy and QR use the public URL. No permission changes.
 
 ## Changes in 0.2.1
 
@@ -46,12 +46,12 @@ php -d zend.assertions=1 tests/check.php
 php -d zend.assertions=1 tests/store.php
 npm install --no-save --no-package-lock jsqr
 node tests/qr.cjs
-(cd src && zip -r ../com_bredcshortlinks-0.2.2.zip .)
+(cd src && zip -r ../com_bredcshortlinks-0.2.3.zip .)
 ```
 
 ## Roadmap
 
 1. **Foundation and redirects** — shipped in 0.1.x.
-2. **Management and QR codes** — 0.2.2 demo build. Live upgrade and bilingual acceptance pending.
+2. **Management and QR codes** — 0.2.3 demo build. Live upgrade and bilingual acceptance pending.
 3. **Before wider deployment** — configurable creation limits, local redirect-loop prevention, additional multilingual and subdirectory routing tests, and release packaging.
 4. **Future options** — scheduled expiry and bulk import.

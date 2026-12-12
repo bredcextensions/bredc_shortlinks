@@ -9,12 +9,13 @@ with tempfile.TemporaryDirectory() as tmp, sync_playwright() as w:
   file.write_bytes(subprocess.check_output([os.getenv('PHP', 'php'), 'tests/dashboard.php', *name.split('_')]))
   p.goto(file.as_uri())
   if name.endswith('blocked'):
+   assert 'Unknown user' in p.locator('.bsl-meta').inner_text()
    assert p.locator('[value=unblock]').count()==1
    assert p.locator('[value=disable]').count()==1
    assert p.locator('[data-copy]').count()==0
    continue
   if name.endswith('admin'):
-   assert p.locator('.bsl-meta').inner_text().endswith('#2 · 2026-12-12 UTC')
+   assert p.locator('.bsl-meta').inner_text().endswith('demo&user · 2026-12-12 UTC')
    assert 'COM_BREDCSHORTLINKS_' not in p.content().split('<section')[-1]
    p.add_style_tag(content='body { --body-bg:#161c24; --body-color:#edf3fa; background:var(--body-bg); color:var(--body-color); font:16px Arial; }')
    assert p.locator('.bsl-list').evaluate('el=>getComputedStyle(el).backgroundColor')=='rgb(22, 28, 36)'

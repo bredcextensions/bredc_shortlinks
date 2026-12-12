@@ -29,7 +29,12 @@ final class LinkStore
         $count = (int) $this->db->setQuery('SELECT COUNT(*)' . $from)->loadResult();
         $pages = max(1, (int) ceil($count / self::PAGE_SIZE));
         $page = max(1, min($pages, $page));
-        $items = $this->db->setQuery('SELECT *' . $from . ' ORDER BY id DESC',
+        $select = 'SELECT *';
+        if ($owner === null) {
+            $select .= ', (SELECT u.username FROM #__users AS u WHERE u.id = '
+                . self::TABLE . '.owner_id) AS owner_username';
+        }
+        $items = $this->db->setQuery($select . $from . ' ORDER BY id DESC',
             ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE)->loadObjectList();
         return [$items, $count, $page, $pages];
     }

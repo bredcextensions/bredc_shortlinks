@@ -2,7 +2,7 @@
 <extension type="component" method="upgrade">
  <name>com_bredcshortlinks</name>
  <author>BREDC Extensions</author>
- <version>0.2.2</version>
+ <version>0.2.3</version>
  <description>BREDC Shortlinks — create and manage short URLs on the frontend.</description>
  <namespace path="src">Bredc\Component\Bredcshortlinks</namespace>
  <scriptfile>script.php</scriptfile>

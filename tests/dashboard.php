@@ -28,7 +28,7 @@ namespace {
             $action = '/index.php';
             $canEdit = true;
             $items = [(object) ['alias'=>'sample', 'id'=>7, 'destination'=>'https://example.org/guide?x=1&y=2',
-                'clicks'=>42, 'published'=>1, 'blocked'=>(int) isset($GLOBALS['argv'][4]), 'created'=>'2026-12-12', 'owner_id'=>2]];
+                'clicks'=>42, 'published'=>1, 'blocked'=>(int) isset($GLOBALS['argv'][4]), 'created'=>'2026-12-12', 'owner_id'=>2, 'owner_username'=>isset($GLOBALS['argv'][4]) ? null : 'demo&user']];
             require SOURCE_ROOT . '/admin/tmpl/links/default.php';
         }
     }

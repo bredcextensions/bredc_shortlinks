@@ -18,6 +18,7 @@ final class TestDb implements DatabaseInterface
         $this->db = new SQLite3(':memory:');
         $this->db->enableExceptions(true);
         $this->db->createFunction('LOCATE', fn ($term, $value) => (int) str_contains($value, $term), 2);
+        $this->db->exec("CREATE TABLE users (id INTEGER PRIMARY KEY, username TEXT); INSERT INTO users VALUES(7,'demo-user')");
         $this->db->exec('CREATE TABLE links (id INTEGER PRIMARY KEY, alias TEXT UNIQUE, owner_id INTEGER,
            destination TEXT, created TEXT, published INTEGER DEFAULT 1, clicks INTEGER DEFAULT 0,
            blocked INTEGER DEFAULT 0, deleted INTEGER DEFAULT 0)');
@@ -25,7 +26,7 @@ final class TestDb implements DatabaseInterface
     public function quote($s) { return "'" . SQLite3::escapeString($s) . "'"; }
     public function setQuery($sql, $offset = 0, $limit = 0)
     {
-        $this->sql = str_replace('#__bredcshortlinks_links', 'links', $sql)
+        $this->sql = str_replace(['#__bredcshortlinks_links', '#__users'], ['links', 'users'], $sql)
             . ($limit ? " LIMIT $limit OFFSET $offset" : '');
         return $this;
     }
@@ -57,6 +58,8 @@ if (ini_get('zend.assertions') !== '1') {
 $store = new LinkStore(new TestDb());
 $url = 'https://example.org/a?one=1&two=2#test';
 assert($store->create(7, $url, 'sample') === 'SAVED');
+assert($store->listing(null, '', 1)[0][0]->owner_username === 'demo-user');
+assert(!property_exists($store->listing(7, '', 1)[0][0], 'owner_username'));
 assert($store->resolve('sample', false) === $url);
 assert($store->resolve('sample', true) === $url);
 assert($store->listing(7, '', 1)[0][0]->clicks === 1);
@@ -81,6 +84,7 @@ assert($store->resolve('sample', true) === null);
 for ($i = 0; $i < 12; $i++) {
     assert($store->create(8, $url, '') === 'SAVED');
 }
+assert($store->listing(null, '', 1)[0][0]->owner_username === null);
 assert(count($store->listing(null, 'example.org', 2)[0]) === 2);
 assert($store->listing(null, "'%", 1)[1] === 0);
 assert($store->listing(null, '', 99)[2] === 2);

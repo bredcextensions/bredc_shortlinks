@@ -17,7 +17,7 @@
                 <small title="<?= $e($item->destination) ?>"><?= $e($item->destination) ?></small>
                 <?php if ($admin) : ?>
                     <small class="bsl-meta">
-                        <?= $t('OWNER') ?> #<?= (int) $item->owner_id ?> · <?= $e($item->created) ?> UTC
+                        <?= $t('OWNER') ?> <?= $e($item->owner_username ?? $t('UNKNOWN_USER')) ?> · <?= $e($item->created) ?> UTC
                     </small>
                 <?php endif ?>
                 <?php if ($active) : ?>
