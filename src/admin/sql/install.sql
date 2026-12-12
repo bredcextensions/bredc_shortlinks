@@ -4,6 +4,9 @@ CREATE TABLE IF NOT EXISTS `#__bredcshortlinks_links` (
  destination VARCHAR(2048) NOT NULL,
  owner_id INT UNSIGNED NOT NULL,
  published TINYINT NOT NULL DEFAULT 1,
+ clicks BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ blocked TINYINT NOT NULL DEFAULT 0,
+ deleted TINYINT NOT NULL DEFAULT 0,
  created DATETIME NOT NULL,
  INDEX owner_links (owner_id,id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

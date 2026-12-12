@@ -1,0 +1,79 @@
+<?php
+namespace Bredc\Component\Bredcshortlinks\Administrator;
+
+defined('_JEXEC') or die;
+
+use Joomla\CMS\Factory;
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseInterface;
+
+trait Dashboard
+{
+    private const COMPONENT = 'com_bredcshortlinks';
+
+    private function store(): LinkStore
+    {
+        return new LinkStore(Factory::getContainer()->get(DatabaseInterface::class));
+    }
+
+    private function scope(): ?int
+    {
+        $user = $this->app->getIdentity();
+        $admin = $this->app->isClient('administrator');
+        if ($user->guest || !$user->id || !$user->authorise($admin ? 'core.admin' : 'core.create', self::COMPONENT)) {
+            throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+        }
+        return $admin ? null : (int) $user->id;
+    }
+
+    private function baseUrl(): string
+    {
+        return 'index.php?option=' . self::COMPONENT . ($this->app->isClient('administrator')
+            ? '' : '&view=links&Itemid=' . $this->input->getInt('Itemid'));
+    }
+
+    private function dashboard(): void
+    {
+        $owner = $this->scope();
+        $admin = $owner === null;
+        $user = $this->app->getIdentity();
+        $canEdit = $admin || $user->authorise('core.edit.own', self::COMPONENT);
+        $canDelete = $admin || $user->authorise('core.delete', self::COMPONENT);
+        $search = trim($this->input->getString('q', ''));
+        [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1));
+        $base = $this->baseUrl();
+        $action = Uri::base() . $base;
+        $wa = $this->app->getDocument()->getWebAssetManager();
+        $wa->registerAndUseStyle('bredc.dashboard', Uri::root(true) . '/media/com_bredcshortlinks/dashboard.css');
+        $wa->registerAndUseScript('bredc.qr', Uri::root(true) . '/media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
+        $wa->registerAndUseScript('bredc.dashboard', Uri::root(true) . '/media/com_bredcshortlinks/dashboard.js', [],
+            ['defer' => true], ['bredc.qr']);
+        require JPATH_ADMINISTRATOR . '/components/com_bredcshortlinks/tmpl/links/default.php';
+    }
+
+    public function save(): void
+    {
+        $owner = $this->scope();
+        $this->checkToken('post');
+        $post = $this->input->post;
+        $operation = $post->getCmd('operation', 'create');
+        $url = trim($post->getString('destination', ''));
+        if ($operation === 'create' && $owner !== null) {
+            $message = $this->store()->create($owner, $url, trim($post->getString('alias', '')));
+        } else {
+            $permission = $operation === 'delete' ? 'core.delete' : 'core.edit.own';
+            if ($owner !== null && !$this->app->getIdentity()->authorise($permission, self::COMPONENT)) {
+                throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+            }
+            if ($operation === 'delete' && $post->getInt('confirm') !== 1) {
+                throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
+            }
+            $message = $this->store()->change($owner, $post->getInt('id'), $operation, $url);
+        }
+        $params = $operation === 'create' ? '' : '&p=' . $post->getInt('p', 1) . '&q=' . rawurlencode($post->getString('q', ''));
+        $this->setRedirect(Route::_($this->baseUrl() . $params, false), Text::_('COM_BREDCSHORTLINKS_' . $message),
+            in_array($message, ['UPDATED', 'SAVED'], true) ? 'message' : 'warning');
+    }
+}

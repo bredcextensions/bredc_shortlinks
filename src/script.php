@@ -18,7 +18,14 @@ class com_bredcshortlinksInstallerScript
             throw new RuntimeException('BREDC Shortlinks installation SQL missing.');
         }
         $db->setQuery($sql)->execute();
-        $db->setQuery('SELECT id, alias, destination, owner_id, published, created FROM #__bredcshortlinks_links WHERE 1=0')->loadObjectList();
+        $table = '#__bredcshortlinks_links';
+        $columns = $db->getTableColumns($db->replacePrefix($table));
+        foreach (['clicks' => 'BIGINT UNSIGNED', 'blocked' => 'TINYINT', 'deleted' => 'TINYINT'] as $name => $typeName) {
+            if (!isset($columns[$name])) {
+                $db->setQuery("ALTER TABLE $table ADD COLUMN $name $typeName NOT NULL DEFAULT 0")->execute();
+            }
+        }
+        $db->setQuery('SELECT id, clicks, blocked, deleted, alias, destination, owner_id, published, created FROM #__bredcshortlinks_links WHERE 1=0')->loadObjectList();
         return true;
     }
 }

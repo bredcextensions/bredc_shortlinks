@@ -1,0 +1,15 @@
+.bsl { max-width: 70rem; margin-inline: auto; }
+.bsl .bsl-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: .75rem; }
+.bsl .bsl-row > input { flex: 1 1 14rem; min-width: 0; }
+.bsl .bsl-row > :is(h1,h2) { margin: 0 auto 0 0; }
+.bsl .bsl-card { padding: clamp(.9rem, 3vw, 1.5rem); margin-block: 1.25rem; border: 1px solid var(--bs-border-color,#b8c4ce); border-radius: .85rem; background: var(--bs-body-bg,#fff); color: var(--bs-body-color,#152933); overflow-wrap: anywhere; }
+.bsl .bsl-create { border-top: .3rem solid #08796a; }
+.bsl .bsl-create label { font-weight: 600; margin-block: .35rem; }
+.bsl h2 { font-size: 1.25rem; }
+.bsl .bsl-status { border-radius: 2rem; padding: .2rem .75rem; font-size: .85rem; background: #f5e6de; color: #702b15; }
+.bsl .bsl-on { background: #dcf6eb; color: #075443; }
+.bsl details { border-top: 1px solid var(--bs-border-color,#ddd); padding-block: .6rem; }
+.bsl summary { cursor: pointer; font-weight: 500; }
+.bsl canvas { display: block; width: min(100%,16rem); height: auto; image-rendering: pixelated; }
+.bsl [hidden] { display: none !important; }
+.bsl nav { justify-content: center; }

@@ -1,5 +1,5 @@
 <?php
-namespace Bredc\Component\Bredcshortlinks\Site;
+namespace Bredc\Component\Bredcshortlinks\Administrator;
 
 defined('_JEXEC') or die;
 

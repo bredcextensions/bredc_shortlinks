@@ -1,0 +1,48 @@
+(() => {
+    'use strict';
+    for (const field of document.querySelectorAll('.bsl [data-url]')) {
+        const card = field.closest('article');
+        const copy = card.querySelector('[data-copy]');
+        const qr = card.querySelector('[data-qr]');
+        const status = card.querySelector('[role=status]');
+        const image = card.querySelector('[data-image]');
+        copy.hidden = false;
+        copy.addEventListener('click', async () => {
+            try {
+                await navigator.clipboard.writeText(field.value);
+                status.textContent = copy.dataset.ok;
+            } catch {
+                field.select();
+                status.textContent = copy.dataset.fail;
+            }
+        });
+
+        qr.hidden = typeof qrcode !== 'function';
+        qr.addEventListener('click', () => {
+            if (!image.querySelector('canvas')) {
+                const code = qrcode(0, 'M');
+                code.addData(new URL(field.value).href);
+                code.make();
+                const size = code.getModuleCount();
+                const canvas = document.createElement('canvas');
+                const scale = 8;
+                canvas.width = canvas.height = (size + 8) * scale;
+                const ctx = canvas.getContext('2d');
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#000';
+                for (let y = 0; y < size; y++) {
+                    for (let x = 0; x < size; x++) {
+                        if (code.isDark(y, x)) {
+                            ctx.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
+                        }
+                    }
+                }
+                image.prepend(canvas);
+                image.querySelector('a').href = canvas.toDataURL('image/png');
+            }
+            image.hidden = !image.hidden;
+            qr.setAttribute('aria-expanded', String(!image.hidden));
+        });
+    }
+})();

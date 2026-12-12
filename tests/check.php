@@ -1,8 +1,8 @@
 <?php
 define('_JEXEC', 1);
-require __DIR__ . '/../src/site/src/LinkRules.php';
+require __DIR__ . '/../src/admin/src/LinkRules.php';
 
-use Bredc\Component\Bredcshortlinks\Site\LinkRules;
+use Bredc\Component\Bredcshortlinks\Administrator\LinkRules;
 
 foreach (['https://example.org/a?x=1&y=2#more', 'http://example.org'] as $url) {
     assert(LinkRules::validUrl($url));
