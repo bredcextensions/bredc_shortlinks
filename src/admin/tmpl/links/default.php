@@ -36,6 +36,9 @@ $fields = static function ($item) use ($page, $e, $search) {
         <?php endif ?>
     </form>
     <?php if (!$items) : ?><p><?= $t('EMPTY') ?></p><?php endif ?>
+    <?php if (!$admin && $items) : ?>
+        <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/rows.php'; ?>
+    <?php elseif ($admin) : ?>
     <?php foreach ($items as $item) :
         $active = $item->published && !$item->blocked;
         $state = $item->blocked ? 'BLOCKED' : ($active ? 'ACTIVE' : 'INACTIVE');
@@ -49,20 +52,6 @@ $fields = static function ($item) use ($page, $e, $search) {
                 <small><?= $e($item->created) ?> UTC</small>
             </div>
             <p dir="auto"><?= $e($item->destination) ?></p>
-            <?php if ($active && !$admin) : ?>
-                <div class="bsl-row">
-                    <input class="form-control" data-url readonly aria-label="<?= $t('COPY') ?>"
-                        value="<?= $e($this->shortUrl($item->alias)) ?>">
-                    <button type="button" hidden class="btn btn-primary" data-copy
-                        data-ok="<?= $t('COPIED') ?>" data-fail="<?= $t('COPY') ?>"><?= $t('BUTTON') ?></button>
-                    <button type="button" hidden class="btn btn-outline-secondary" data-qr
-                        aria-expanded="false"><?= $t('QR') ?></button>
-                </div>
-                <span role="status"></span>
-                <div hidden data-image>
-                    <a download="<?= $e($item->alias) ?>.png"><?= $t('DOWNLOAD') ?></a>
-                </div>
-            <?php endif ?>
             <div class="bsl-row">
                 <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
                     <form method="post" action="<?= $e($action) ?>">
@@ -101,6 +90,7 @@ $fields = static function ($item) use ($page, $e, $search) {
             <?php endif ?>
         </article>
     <?php endforeach ?>
+    <?php endif ?>
     <?php if ($pages > 1) : ?>
         <nav class="bsl-row">
             <?php if ($page > 1) : ?><a href="<?= $e($link($page - 1)) ?>"><?= $t('PREV') ?></a><?php endif ?>

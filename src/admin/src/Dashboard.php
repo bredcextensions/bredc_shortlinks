@@ -46,9 +46,9 @@ trait Dashboard
         $base = $this->baseUrl();
         $action = Uri::base() . $base;
         $wa = $this->app->getDocument()->getWebAssetManager();
-        $wa->registerAndUseStyle('bredc.dashboard', Uri::root(true) . '/media/com_bredcshortlinks/dashboard.css');
-        $wa->registerAndUseScript('bredc.qr', Uri::root(true) . '/media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
-        $wa->registerAndUseScript('bredc.dashboard', Uri::root(true) . '/media/com_bredcshortlinks/dashboard.js', [],
+        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=021');
+        $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
+        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=021', [],
             ['defer' => true], ['bredc.qr']);
         require JPATH_ADMINISTRATOR . '/components/com_bredcshortlinks/tmpl/links/default.php';
     }

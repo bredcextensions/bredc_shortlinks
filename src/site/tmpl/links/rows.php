@@ -1,0 +1,73 @@
+<?php defined('_JEXEC') or die; ?>
+<div class="bsl-list">
+    <div class="bsl-grid bsl-head" aria-hidden="true">
+        <span><?= $t('LINK') ?></span>
+        <span><?= $t('CLICKS') ?></span>
+        <span><?= \Joomla\CMS\Language\Text::_('JACTIONS') ?></span>
+    </div>
+    <?php foreach ($items as $item) :
+        $id = (int) $item->id;
+        $active = $item->published && !$item->blocked;
+        $url = $this->shortUrl($item->alias);
+        ?>
+        <article class="bsl-grid" aria-label="<?= $e($item->alias) ?>">
+            <div class="bsl-link">
+                <input readonly class="bsl-url" <?= $active ? 'data-url' : '' ?>
+                    aria-label="<?= $t('LINK') ?>" value="<?= $e($url) ?>">
+                <small title="<?= $e($item->destination) ?>"><?= $e($item->destination) ?></small>
+                <?php if ($active) : ?>
+                    <button type="button" class="btn btn-sm btn-primary" data-copy
+                        data-ok="<?= $t('COPIED') ?>" data-fail="<?= $t('COPY') ?>"><?= $t('BUTTON') ?></button>
+                    <button type="button" hidden class="btn btn-sm btn-outline-secondary"
+                        data-qr aria-expanded="false"><?= $t('QR') ?></button>
+                    <span role="status"></span>
+                    <div hidden data-image>
+                        <a download="<?= $e($item->alias) ?>.png"><?= $t('DOWNLOAD') ?></a>
+                    </div>
+                <?php else : ?>
+                    <span class="bsl-status"><?= $t($item->blocked ? 'BLOCKED' : 'INACTIVE') ?></span>
+                <?php endif ?>
+            </div>
+            <div class="bsl-count">
+                <span><?= $t('CLICKS') ?></span> <?= (int) $item->clicks ?>
+            </div>
+            <div class="bsl-actions">
+                <?php if ($canEdit && !$item->blocked) : ?>
+                    <button type="button" class="btn btn-sm btn-outline-primary"
+                        popovertarget="bsl-edit-<?= $id ?>"><?= $t('EDIT_BTN') ?></button>
+                    <form method="post" action="<?= $e($action) ?>">
+                        <?php $fields($item); ?>
+                        <button class="btn btn-sm btn-outline-secondary" name="operation" value="<?= $active ? 'disable' : 'enable' ?>">
+                            <?= $t($active ? 'DISABLE' : 'ENABLE') ?>
+                        </button>
+                    </form>
+                    <div popover id="bsl-edit-<?= $id ?>" class="bsl-panel">
+                        <h3><?= $t('EDIT') ?> · <?= $e($item->alias) ?></h3>
+                        <form method="post" action="<?= $e($action) ?>">
+                            <?php $fields($item); ?>
+                            <input class="form-control mb-3" autofocus type="url" name="destination" maxlength="2048"
+                                required aria-label="<?= $t('URL') ?>" value="<?= $e($item->destination) ?>">
+                            <button class="btn btn-primary" name="operation" value="edit"><?= \Joomla\CMS\Language\Text::_('JSAVE') ?></button>
+                            <button type="button" class="btn btn-secondary" popovertarget="bsl-edit-<?= $id ?>"
+                                popovertargetaction="hide"><?= $t('CLOSE') ?></button>
+                        </form>
+                    </div>
+                <?php endif ?>
+                <?php if ($canDelete && !$item->blocked) : ?>
+                    <button type="button" class="btn btn-sm btn-outline-danger"
+                        popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
+                    <div popover id="bsl-delete-<?= $id ?>" class="bsl-panel">
+                        <h3><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
+                        <form method="post" action="<?= $e($action) ?>">
+                            <?php $fields($item); ?>
+                            <label class="d-block mb-3"><input type="checkbox" name="confirm" value="1" required> <?= $t('CONFIRM') ?></label>
+                            <button class="btn btn-danger" name="operation" value="delete"><?= $t('DELETE') ?></button>
+                            <button type="button" class="btn btn-secondary" popovertarget="bsl-delete-<?= $id ?>"
+                                popovertargetaction="hide"><?= $t('CLOSE') ?></button>
+                        </form>
+                    </div>
+                <?php endif ?>
+            </div>
+        </article>
+    <?php endforeach ?>
+</div>

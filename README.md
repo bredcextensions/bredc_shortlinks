@@ -2,9 +2,13 @@
 
 Create and manage short URLs on your own Joomla domain. A published menu item with alias `link` can turn a long destination into `https://example.org/link/guide`.
 
-**[Download the 0.2.0 demo ZIP](dist/com_bredcshortlinks-0.2.0.zip)** · Joomla 6 · MySQL or MariaDB · English and Norwegian Bokmål
+**[Download the 0.2.1 demo ZIP](dist/com_bredcshortlinks-0.2.1.zip)** · Joomla 6 · MySQL or MariaDB · English and Norwegian Bokmål
 
-## Upgrade from 0.1.1
+## Changes in 0.2.1
+
+Compact frontend rows show the short URL, Copy, QR, clicks and permitted actions. Edit and Delete open separate panels. Delete still requires permission and confirmation. No schema or access changes from 0.2.0.
+
+## Upgrade from 0.1.1 or 0.2.0
 
 Back up the site and database. Upload the component ZIP via **System → Install → Extensions** over the existing component. Keep the current menu aliases. The installer adds missing click, block and deletion fields without resetting link data. Counts start at zero. Uninstall retains the table.
 
@@ -38,12 +42,12 @@ php -d zend.assertions=1 tests/check.php
 php -d zend.assertions=1 tests/store.php
 npm install --no-save --no-package-lock jsqr
 node tests/qr.cjs
-(cd src && zip -r ../com_bredcshortlinks-0.2.0.zip .)
+(cd src && zip -r ../com_bredcshortlinks-0.2.1.zip .)
 ```
 
 ## Roadmap
 
 1. **Foundation and redirects** — shipped in 0.1.x.
-2. **Management and QR codes** — 0.2.0 demo build. Live upgrade and bilingual acceptance pending.
+2. **Management and QR codes** — 0.2.1 demo build. Live upgrade and bilingual acceptance pending.
 3. **Before wider deployment** — configurable creation limits, local redirect-loop prevention, additional multilingual and subdirectory routing tests, and release packaging.
 4. **Future options** — scheduled expiry and bulk import.
