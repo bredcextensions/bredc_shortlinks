@@ -2,7 +2,7 @@
 <extension type="component" method="upgrade">
  <name>com_bredcshortlinks</name>
  <author>BREDC Extensions</author>
- <version>0.2.5</version>
+ <version>0.2.6</version>
  <copyright>Copyright (C) 2026 BREDC</copyright>
  <license>GNU General Public License version 2 or later (GPL-2.0-or-later)</license>
  <description>BREDC Shortlinks — create and manage short URLs on the frontend.</description>
@@ -15,4 +15,7 @@
   <menu>BREDC Shortlinks</menu>
   <files folder="admin"><filename>COPYING.txt</filename><filename>NOTICE.txt</filename><folder>services</folder><folder>src</folder><folder>tmpl</folder><folder>language</folder><folder>sql</folder><filename>access.xml</filename><filename>config.xml</filename></files>
  </administration>
+ <updateservers>
+  <server type="extension" priority="1" name="BREDC Shortlinks">https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml</server>
+ </updateservers>
 </extension>

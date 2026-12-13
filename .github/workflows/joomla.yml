@@ -1,4 +1,4 @@
-name: Attach Joomla installer
+name: Publish Joomla installer and update feed
 on:
   release:
     types: [published]
@@ -8,11 +8,11 @@ on:
         description: Existing release tag (vX.Y.Z)
         required: true
         type: string
-  push:
-    branches: [main]
-    paths: ['.github/workflows/joomla.yml']
 permissions:
   contents: write
+concurrency:
+  group: shortlinks-release
+  cancel-in-progress: false
 jobs:
   attach:
     runs-on: ubuntu-latest
@@ -20,7 +20,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       GH_REPO: ${{ github.repository }}
-      TAG: ${{ inputs.tag || github.event.release.tag_name || 'v0.2.5' }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
       - name: Verify tagged installer and attach without overwriting
         shell: bash
@@ -45,3 +45,52 @@ jobs:
           fi
           gh release download "$TAG" -p "$file" -D verify
           cmp "$file" "verify/$file"
+      - name: Announce the verified latest release to Joomla
+        shell: bash
+        run: |
+          set -euo pipefail
+          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
+          if [[ "$TAG" != "$latest" ]]; then
+            echo "Leaving the update feed unchanged for a non-latest release."
+            exit 0
+          fi
+          version=${TAG#v}
+          file="com_bredcshortlinks-$version.zip"
+          base="https://github.com/$GH_REPO/releases"
+          sha256=$(sha256sum "$file" | cut -d' ' -f1)
+          cat > updates.xml <<XML
+          <?xml version="1.0" encoding="utf-8"?>
+          <updates>
+            <update>
+              <name>BREDC Shortlinks</name>
+              <description>Frontend short links and QR codes for Joomla</description>
+              <element>com_bredcshortlinks</element>
+              <type>component</type>
+              <version>$version</version>
+              <client>administrator</client>
+              <infourl title="Release notes">$base/tag/$TAG</infourl>
+              <downloads>
+                <downloadurl type="full" format="zip">$base/download/$TAG/$file</downloadurl>
+              </downloads>
+              <sha256>$sha256</sha256>
+              <tags><tag>stable</tag></tags>
+              <maintainer>BREDC Extensions</maintainer>
+              <maintainerurl>https://bredc.com</maintainerurl>
+              <targetplatform name="joomla" version="6[.]" />
+              <php_minimum>8.3.0</php_minimum>
+            </update>
+          </updates>
+          XML
+          api="repos/$GH_REPO/contents/updates.xml"
+          tree=$(gh api "repos/$GH_REPO/git/trees/main" --jq '.tree[] | select(.path == "updates.xml") | .sha')
+          if [[ -n "$tree" ]]; then
+            gh api "$api?ref=main" --jq .content | base64 --decode > previous.xml
+            if cmp -s updates.xml previous.xml; then exit 0; fi
+            old=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("previous.xml").findtext("update/version"))')
+            [[ "$(printf '%s\n' "$version" "$old" | sort -V | tail -1)" == "$version" ]]
+          fi
+          args=()
+          if [[ -n "$tree" ]]; then args=(-f "sha=$tree"); fi
+          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"
+          gh api -X PUT "$api" -f branch=main -f "message=Update Joomla feed for $TAG" \
+            -f "content=$(base64 -w0 updates.xml)" "${args[@]}" --silent

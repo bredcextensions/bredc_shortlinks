@@ -2,7 +2,7 @@
 
 Create short URLs on your own Joomla domain. Members can manage their links from the frontend, while administrators can review and block links across the site.
 
-**[Download the Joomla installer for v0.2.5](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.5.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/latest) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
+**[Download the Joomla installer for v0.2.6](https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.2.6/com_bredcshortlinks-0.2.6.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/latest) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
 
 | Example | URL |
 | --- | --- |
@@ -50,7 +50,7 @@ Administrators can search across owners and block or delete links. This example 
 | Included languages | English (`en-GB`) and Norwegian Bokmål (`nb-NO`) |
 | Browser | Use a current browser with JavaScript enabled for Copy and QR. Use HTTPS for clipboard access. |
 
-1. Download **[com_bredcshortlinks-0.2.5.zip](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.5.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
+1. Download **[com_bredcshortlinks-0.2.6.zip](https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.2.6/com_bredcshortlinks-0.2.6.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
 2. Sign in to Joomla Administrator and open **System → Install → Extensions**.
 3. Select **Upload Package File** and upload the ZIP without extracting it.
 4. Open **Components → BREDC Shortlinks**. A first installation starts with an empty list.
@@ -58,7 +58,7 @@ Administrators can search across owners and block or delete links. This example 
 Already using BREDC Shortlinks? Follow the [upgrade instructions](#upgrade-or-uninstall).
 
 > [!IMPORTANT]
-> Version 0.2.5 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
+> Version 0.2.6 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
 
 ## Configure permissions
 
@@ -157,6 +157,12 @@ The counter records successful GET redirect requests handled by the component. I
 
 ## Upgrade or uninstall
 
+**One-time setup for 0.2.5 and earlier** — Install 0.2.6 manually using the steps below. This registers the [BREDC Shortlinks update site](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml). Keep the update site enabled under **System → Update → Update Sites**.
+
+**Subsequent versions** — Open **System → Update → Extensions**, select **Check for Updates**, then select BREDC Shortlinks and **Update** when a compatible version is available. The feed includes a SHA-256 checksum for the installer. Your server needs HTTPS access to GitHub, its raw content host and its release asset downloads.
+
+### Manual upgrade
+
 1. Back up the Joomla files and database.
 2. Upload the new component ZIP over the installed version through **System → Install → Extensions**. Keep the existing menu items and aliases.
 3. When upgrading from 0.1.1, the installer adds missing click, block and deletion fields. Existing links start with zero recorded clicks. Upgrades from 0.2.x retain existing counters.
@@ -228,7 +234,16 @@ From the repository root, run the following command with the `zip` utility insta
 
 The archive must contain `bredcshortlinks.xml` at its root. Install the ZIP on a test site before distributing it.
 
+### Publish an update
+
+1. Bump the component manifest version, retain the update server, and commit the corresponding `dist/com_bredcshortlinks-X.Y.Z.zip` and documentation to main.
+2. Publish a stable GitHub release tagged `vX.Y.Z` on that commit and mark it Latest.
+3. The [release workflow](.github/workflows/joomla.yml) checks the tagged ZIP and manifest, attaches the versioned ZIP, downloads it and verifies its bytes. Only the latest release can advance [updates.xml](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml). The workflow needs Contents write access to attach assets and update the feed on main.
+4. Verify the workflow result, feed and public download. To retry, run the workflow manually on main with the same tag. It does not overwrite existing assets.
+
 ### Release history and roadmap
+
+- **0.2.6** registers Joomla extension updates and adds verified GitHub release downloads.
 
 - **0.2.5** includes the GPL v2 or later licence and copyright notices. No runtime or database changes.
 - **0.2.4** adds a linked [BREDC](https://bredc.com) copyright notice to both dashboards and fixes the Actions heading in English and Norwegian Bokmål.
