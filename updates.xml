@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<updates>
+  <update>
+    <name>BREDC Shortlinks</name>
+    <description>Frontend short links and QR codes for Joomla</description>
+    <element>com_bredcshortlinks</element>
+    <type>component</type>
+    <version>0.2.6</version>
+    <client>administrator</client>
+    <infourl title="Release notes">https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.6</infourl>
+    <downloads>
+      <downloadurl type="full" format="zip">https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.2.6/com_bredcshortlinks-0.2.6.zip</downloadurl>
+    </downloads>
+    <sha256>6372c021942d3260c452ee1332d7c44747aa62dde82eeb5a460cc07d2340b9eb</sha256>
+    <tags><tag>stable</tag></tags>
+    <maintainer>BREDC Extensions</maintainer>
+    <maintainerurl>https://bredc.com</maintainerurl>
+    <targetplatform name="joomla" version="6[.]" />
+    <php_minimum>8.3.0</php_minimum>
+  </update>
+</updates>
