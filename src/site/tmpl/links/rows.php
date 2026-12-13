@@ -3,7 +3,7 @@
     <div class="bsl-grid bsl-head" aria-hidden="true">
         <span><?= $t('LINK') ?></span>
         <span><?= $t('CLICKS') ?></span>
-        <span><?= \Joomla\CMS\Language\Text::_('JACTIONS') ?></span>
+        <span><?= $t('ACTIONS') ?></span>
     </div>
     <?php foreach ($items as $item) :
         $id = (int) $item->id;

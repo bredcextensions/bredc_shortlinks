@@ -64,3 +64,5 @@
 @container (min-width: 34.01rem) and (max-width: 45rem) {
     .bsl-admin .bsl-grid { grid-template-columns: minmax(0,1fr) 4rem 13rem; }
 }
+.bsl .bsl-credit { margin-top: 1rem; text-align: center; font-size: .85rem; }
+.bsl .bsl-credit a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }

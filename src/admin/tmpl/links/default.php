@@ -46,4 +46,5 @@ $fields = static function ($item) use ($page, $e, $search) {
             <?php if ($page < $pages) : ?><a href="<?= $e($link($page + 1)) ?>"><?= $t('NEXT') ?></a><?php endif ?>
         </nav>
     <?php endif ?>
+    <footer class="bsl-credit">&copy; <?= gmdate('Y') ?> <a href="https://bredc.com">BREDC</a></footer>
 </section>
