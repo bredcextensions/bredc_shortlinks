@@ -2,7 +2,7 @@
 
 Create short URLs on your own Joomla domain. Members can manage their links from the frontend, while administrators can review and block links across the site.
 
-**[Download the Joomla installer for v0.2.3](https://github.com/bredcextensions/bredc_shortlinks/raw/refs/tags/v0.2.3/dist/com_bredcshortlinks-0.2.3.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.3) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
+**[Download the Joomla installer for v0.2.4](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.4.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.3) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
 
 | Example | URL |
 | --- | --- |
@@ -13,6 +13,7 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 
 ## Contents
 
+- [Screenshots](#screenshots)
 - [Install the component](#install-the-component)
 - [Configure permissions](#configure-permissions)
 - [Set up the two menu items](#set-up-the-two-menu-items)
@@ -24,6 +25,20 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 - [Troubleshooting](#troubleshooting)
 - [Developer guide](#developer-guide)
 
+## Screenshots
+
+### Frontend · My Shortlinks
+
+Members can create a short URL, copy it, download a QR code and manage their own links. The available actions depend on Joomla permissions.
+
+![My Shortlinks on JoomlaDemo.xyz with the creation form, click count, Copy link, QR code, Edit and Disable controls](docs/screenshots/frontend.jpg)
+
+### Backend · All short links
+
+Administrators can search across owners and block or delete links. This example shows the same link filtered by destination in Joomla Administrator’s dark theme.
+
+![All short links on JoomlaDemo.xyz showing a filtered result with its owner, UTC timestamp, clicks and administrator actions](docs/screenshots/backend.jpg)
+
 ## Install the component
 
 | Requirement | Details |
@@ -34,7 +49,7 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 | Included languages | English (`en-GB`) and Norwegian Bokmål (`nb-NO`) |
 | Browser | Use a current browser with JavaScript enabled for Copy and QR. Use HTTPS for clipboard access. |
 
-1. Download **[com_bredcshortlinks-0.2.3.zip](https://github.com/bredcextensions/bredc_shortlinks/raw/refs/tags/v0.2.3/dist/com_bredcshortlinks-0.2.3.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
+1. Download **[com_bredcshortlinks-0.2.4.zip](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.4.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
 2. Sign in to Joomla Administrator and open **System → Install → Extensions**.
 3. Select **Upload Package File** and upload the ZIP without extracting it.
 4. Open **Components → BREDC Shortlinks**. A first installation starts with an empty list.
@@ -42,7 +57,7 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 Already using BREDC Shortlinks? Follow the [upgrade instructions](#upgrade-or-uninstall).
 
 > [!IMPORTANT]
-> Version 0.2.3 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
+> Version 0.2.4 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
 
 ## Configure permissions
 
@@ -204,6 +219,7 @@ The archive must contain `bredcshortlinks.xml` at its root. Install the ZIP on a
 
 ### Release history and roadmap
 
+- **0.2.4** adds a linked [BREDC](https://bredc.com) copyright notice to both dashboards and fixes the Actions heading in English and Norwegian Bokmål.
 - [0.2.3](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.3) added compact administrator rows, Joomla usernames and public Copy and QR controls in the backend.
 - [0.2.1](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.1) introduced compact frontend rows and permission-aware actions.
 - Planned work includes creation limits, redirect-loop prevention and additional multilingual and subdirectory routing tests. Scheduled expiry and bulk import remain possible future additions.
