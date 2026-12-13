@@ -1,4 +1,6 @@
-<?php defined("_JEXEC") or die; ?>
+<?php
+/* Copyright (C) 2026 BREDC | SPDX-License-Identifier: GPL-2.0-or-later */
+ defined("_JEXEC") or die; ?>
 <form action="<?= $e($action) ?>" method="post" class="bsl-card bsl-create">
     <label for="bredc-url"><?= $t('URL') ?></label>
     <input id="bredc-url" class="form-control mb-2" type="url" name="destination" maxlength="2048" required placeholder="https://example.org/">

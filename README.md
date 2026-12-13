@@ -2,7 +2,7 @@
 
 Create short URLs on your own Joomla domain. Members can manage their links from the frontend, while administrators can review and block links across the site.
 
-**[Download the Joomla installer for v0.2.4](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.4.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.3) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
+**[Download the Joomla installer for v0.2.5](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.5.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/latest) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
 
 | Example | URL |
 | --- | --- |
@@ -23,6 +23,7 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 - [Understand click counts and privacy](#understand-click-counts-and-privacy)
 - [Upgrade or uninstall](#upgrade-or-uninstall)
 - [Troubleshooting](#troubleshooting)
+- [Licence](#licence)
 - [Developer guide](#developer-guide)
 
 ## Screenshots
@@ -49,7 +50,7 @@ Administrators can search across owners and block or delete links. This example 
 | Included languages | English (`en-GB`) and Norwegian Bokmål (`nb-NO`) |
 | Browser | Use a current browser with JavaScript enabled for Copy and QR. Use HTTPS for clipboard access. |
 
-1. Download **[com_bredcshortlinks-0.2.4.zip](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.4.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
+1. Download **[com_bredcshortlinks-0.2.5.zip](https://github.com/bredcextensions/bredc_shortlinks/raw/main/dist/com_bredcshortlinks-0.2.5.zip)**. GitHub's **Source code** archives contain the whole repository and are unsuitable for the Joomla installer.
 2. Sign in to Joomla Administrator and open **System → Install → Extensions**.
 3. Select **Upload Package File** and upload the ZIP without extracting it.
 4. Open **Components → BREDC Shortlinks**. A first installation starts with an empty list.
@@ -57,7 +58,7 @@ Administrators can search across owners and block or delete links. This example 
 Already using BREDC Shortlinks? Follow the [upgrade instructions](#upgrade-or-uninstall).
 
 > [!IMPORTANT]
-> Version 0.2.4 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
+> Version 0.2.5 is an early release. Limit creation to trusted users. Anyone with creation rights can publish links to external websites. Configurable creation limits and full protection against redirect loops are still planned.
 
 ## Configure permissions
 
@@ -179,6 +180,16 @@ The counter records successful GET redirect requests handled by the component. I
 
 When [reporting an issue](https://github.com/bredcextensions/bredc_shortlinks/issues), include the Joomla, PHP and component versions, the affected dashboard, the user group's calculated permissions and steps to reproduce with a sample URL. Remove private destinations, credentials and account details from screenshots.
 
+## Licence
+
+Copyright © 2026 [BREDC](https://bredc.com).
+
+BREDC Shortlinks is free software licensed under the **[GNU General Public License, version 2](LICENSE) or, at your option, any later version** (`GPL-2.0-or-later`). This applies to BREDC’s original code and documentation in this repository. The software is provided without warranty.
+
+The Joomla package includes the [licence notice](src/admin/NOTICE.txt) and [full GPL text](src/admin/COPYING.txt). Both files are installed in `administrator/components/com_bredcshortlinks/`.
+
+The bundled [qrcode-generator](src/media/qrcode.js) library by Kazuhiko Arase retains its [MIT licence](src/media/LICENSE.txt).
+
 ## Developer guide
 
 | Path | Purpose |
@@ -219,6 +230,7 @@ The archive must contain `bredcshortlinks.xml` at its root. Install the ZIP on a
 
 ### Release history and roadmap
 
+- **0.2.5** includes the GPL v2 or later licence and copyright notices. No runtime or database changes.
 - **0.2.4** adds a linked [BREDC](https://bredc.com) copyright notice to both dashboards and fixes the Actions heading in English and Norwegian Bokmål.
 - [0.2.3](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.3) added compact administrator rows, Joomla usernames and public Copy and QR controls in the backend.
 - [0.2.1](https://github.com/bredcextensions/bredc_shortlinks/releases/tag/v0.2.1) introduced compact frontend rows and permission-aware actions.

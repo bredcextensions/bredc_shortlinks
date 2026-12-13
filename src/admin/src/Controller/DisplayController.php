@@ -1,4 +1,6 @@
 <?php
+/* Copyright (C) 2026 BREDC | SPDX-License-Identifier: GPL-2.0-or-later */
+
 namespace Bredc\Component\Bredcshortlinks\Administrator\Controller;
 
 defined('_JEXEC') or die;

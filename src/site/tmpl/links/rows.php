@@ -1,4 +1,6 @@
-<?php defined('_JEXEC') or die; ?>
+<?php
+/* Copyright (C) 2026 BREDC | SPDX-License-Identifier: GPL-2.0-or-later */
+ defined('_JEXEC') or die; ?>
 <div class="bsl-list">
     <div class="bsl-grid bsl-head" aria-hidden="true">
         <span><?= $t('LINK') ?></span>

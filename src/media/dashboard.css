@@ -1,3 +1,4 @@
+/* Copyright (C) 2026 BREDC | SPDX-License-Identifier: GPL-2.0-or-later */
 .bsl { max-width: 70rem; margin-inline: auto; }
 .bsl .bsl-row { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem; margin-block: .75rem; }
 .bsl .bsl-row > input { flex: 1 1 14rem; min-width: 0; }
