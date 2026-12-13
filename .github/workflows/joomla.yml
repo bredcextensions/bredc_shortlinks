@@ -1,0 +1,47 @@
+name: Attach Joomla installer
+on:
+  release:
+    types: [published]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Existing release tag (vX.Y.Z)
+        required: true
+        type: string
+  push:
+    branches: [main]
+    paths: ['.github/workflows/joomla.yml']
+permissions:
+  contents: write
+jobs:
+  attach:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      TAG: ${{ inputs.tag || github.event.release.tag_name || 'v0.2.5' }}
+    steps:
+      - name: Verify tagged installer and attach without overwriting
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          file="com_bredcshortlinks-${TAG#v}.zip"
+          gh api "repos/$GH_REPO/contents/dist/$file?ref=refs/tags/$TAG" -H 'Accept: application/vnd.github.raw+json' > "$file"
+          python3 - "$file" <<'PY'
+          import os, sys, zipfile, xml.etree.ElementTree as ET
+          with zipfile.ZipFile(sys.argv[1]) as z:
+              if z.testzip() or len(z.namelist()) != len(set(z.namelist())):
+                  sys.exit("Invalid installer")
+              root = ET.fromstring(z.read('bredcshortlinks.xml'))
+              if root.findtext('name') != 'com_bredcshortlinks' or root.findtext('version') != os.environ['TAG'][1:]:
+                  sys.exit("Manifest mismatch")
+          PY
+          sha256sum "$file"
+          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
+          if ! grep -Fxq "$file" <<< "$assets"; then
+            gh release upload "$TAG" "$file"
+          fi
+          gh release download "$TAG" -p "$file" -D verify
+          cmp "$file" "verify/$file"
