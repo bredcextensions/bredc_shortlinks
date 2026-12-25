@@ -47,13 +47,13 @@ for route in en/link nb/lenke; do
 done
 test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 19
 for client in site admin; do
-  php "$GITHUB_WORKSPACE/tests/outbound-rc1.php" "$client"
+  php "$GITHUB_WORKSPACE/tests/outbound-rc3.php" "$client"
 done
 php cli/joomla.php config:set sef_suffix=true
 kill -0 "$pid"
 echo "Suffix enabled on same server PID $pid"
 for client in site admin; do
-  php "$GITHUB_WORKSPACE/tests/outbound-rc1.php" "$client" suffix
+  php "$GITHUB_WORKSPACE/tests/outbound-rc3.php" "$client" suffix
 done
 for route in en/link nb/lenke; do
   curl --retry 3 --retry-connrefused -sS -D ../headers "http://127.0.0.1:8201/demo/index.php/$route/migration-test.html" -o ../body

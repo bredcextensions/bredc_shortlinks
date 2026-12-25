@@ -24,6 +24,10 @@ open('../rehearsal.zip','xb').write(stable('../stage.zip'))
 PY
 for pass in upgrade reinstall; do
   php cli/joomla.php extension:install --path="$RUNNER_TEMP/rehearsal.zip"
+  echo "$pass before guard $(owners)"
+  if [[ "$pass" == upgrade ]]; then
+    bash "$GITHUB_WORKSPACE/tests/migration10.sh"
+  fi
   echo "$pass owners $(owners)"
   test "$(owners)" = pkg_bredcshortlinks
   test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 17
