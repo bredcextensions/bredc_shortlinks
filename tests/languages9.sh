@@ -18,7 +18,7 @@ UPDATE qa_extensions SET enabled=1,params='{"remove_default_prefix":0,"detect_br
 UPDATE qa_languages SET published=1 WHERE lang_code IN ('nb-NO','en-GB');
 SELECT lang_code,sef FROM qa_languages;
 INSERT INTO qa_menu_types (menutype,title,description,client_id) VALUES ('enqa','English','QA',0),('nbqa','Norwegian','QA',0);
-UPDATE qa_menu SET rgt=rgt+8 WHERE id=1;
+UPDATE qa_menu SET rgt=508 WHERE id=1;
 INSERT INTO qa_menu (menutype,title,alias,path,link,type,published,parent_id,level,component_id,access,params,lft,rgt,home,language,client_id,img)
 SELECT CONCAT(k,'qa'),CONCAT('Home ',k),CONCAT('home-',k),CONCAT('home-',k),'index.php?option=com_content&view=featured','component',1,1,1,extension_id,1,'{}',n,n+1,1,lang,0,''
 FROM qa_extensions CROSS JOIN (SELECT 'en' k,500 n,'en-GB' lang UNION SELECT 'nb',502,'nb-NO') t WHERE element='com_content' AND type='component';
@@ -26,7 +26,7 @@ INSERT INTO qa_menu (menutype,title,alias,path,link,type,published,parent_id,lev
 SELECT CONCAT(k,'qa'),k,slug,slug,'index.php?option=com_bredcshortlinks&view=go','component',1,1,1,extension_id,1,'{}',n,n+1,0,lang,0,''
 FROM qa_extensions CROSS JOIN (SELECT 'en' k,504 n,'en-GB' lang,'link' slug UNION SELECT 'nb',506,'nb-NO','lenke') t WHERE element='com_bredcshortlinks' AND type='component';
 SQL
-php cli/joomla.php config:set sef=true sef_rewrite=false
+php cli/joomla.php config:set sef=true sef_rewrite=false live_site=http://127.0.0.1:8201
 cat > ../router.php <<'PHP'
 <?php
 $_SERVER["PHP_SELF"] = $_SERVER["SCRIPT_NAME"] = "/index.php";
