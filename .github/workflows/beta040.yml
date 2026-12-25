@@ -45,7 +45,8 @@ jobs:
           cd "$RUNNER_TEMP/site"
           curl -fsSL --retry 4 https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip -o ../joomla.zip
           unzip -q ../joomla.zip
-          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$(openssl rand -hex 24)Az!" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
+          export FIXTURE_PASSWORD="$(openssl rand -hex 24)Az!"
+          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$FIXTURE_PASSWORD" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
           sql(){ mysql -uroot -proot -Nse "$1" jtest; }
           if [[ "${{ matrix.origin }}" != fresh ]]; then
             if [[ "${{ matrix.origin }}" == beta2 ]]; then
@@ -75,3 +76,10 @@ jobs:
             test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily')" = 0
           done
           php "$GITHUB_WORKSPACE/tests/beta040.php"
+          if [[ "${{ matrix.origin }}" == fresh ]]; then
+            python -m pip install -q playwright
+            php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
+            server=$!
+            trap 'kill "$server"' EXIT
+            python "$GITHUB_WORKSPACE/tests/beta040-export.py"
+          fi

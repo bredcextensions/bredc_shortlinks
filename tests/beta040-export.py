@@ -1,0 +1,30 @@
+"""Run only against the new disposable installation on the GitHub runner."""
+import csv, io, os, shutil
+from pathlib import Path
+from playwright.sync_api import sync_playwright
+
+assert Path.cwd() == Path(os.environ["RUNNER_TEMP"])/"site"
+admin = "http://127.0.0.1:8135/administrator/"
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
+    page = browser.new_page(accept_downloads=True)
+    page.set_default_timeout(12000)
+    page.goto(admin)
+    page.locator('input[name=username]').fill('testoperator')
+    page.locator('input[name=passwd]').fill(os.environ['FIXTURE_PASSWORD'])
+    page.locator('input[name=passwd]').press("Enter")
+    page.wait_for_selector("input[name=passwd]",state="detached")
+    page.goto(admin+"index.php?option=com_bredcshortlinks&q=bulk-&bsl_domain=example.org&bsl_sort=alias")
+    export = page.get_by_role("button",name="Export filtered CSV (14)")
+    with page.expect_download() as download:
+        export.click()
+    result = download.value
+    assert result.suggested_filename.startswith("shortlinks-") and result.suggested_filename.endswith(".csv")
+    data = result.path().read_bytes()
+    assert data.startswith(b'\xef\xbb\xbf')
+    records = list(csv.DictReader(io.StringIO(data.decode('utf-8-sig'))))
+    assert [r["Alias"] for r in records] == [f"bulk-{n:02}" for n in range(14)]
+    assert records[0]["Title"]=="'=1+1" and records[1]["Title"]=='Ålesund, "Vest"'
+    assert all(row["Short URL"].startswith("http://127.0.0.1:8135/") for row in records)
+    print("PASS web download, 14 rows across two pages, quoting, accented characters and short URLs")
+    browser.close()
