@@ -26,7 +26,7 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
-            'onContentPrepareForm' => 'prepareForm',
+            'onContentPrepareForm' => ['prepareForm', -100],
             'onContentBeforeSave' => 'beforeSave',
             'onContentAfterSave' => 'afterSave',
             'onContentAfterDelete' => 'afterDelete',
@@ -47,9 +47,16 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
     public function prepareForm(PrepareFormEvent $event): void
     {
         $form = $event->getForm();
+        $app = $this->getApplication();
+        if ($app->isClient('administrator') && $app->getInput()->getCmd('option') === 'com_content'
+            && $app->getInput()->getCmd('view') === 'article' && $app->getIdentity()->authorise('core.admin')) {
+            $app->enqueueMessage('Shortlinks beta form: ' . htmlspecialchars($form->getName()) . ($this->allowed($form->getName()) ? ' eligible' : ' skipped'), 'info');
+        }
         if ($this->allowed($form->getName())) {
             $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
-            $form->loadFile(dirname(__DIR__, 2) . '/forms/article.xml', false);
+            if (!$form->loadFile(JPATH_PLUGINS . '/content/bredcshortlinks/forms/article.xml', false)) {
+                $this->warn('UNAVAILABLE');
+            }
         }
     }
 
