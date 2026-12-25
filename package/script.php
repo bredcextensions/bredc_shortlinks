@@ -15,8 +15,28 @@ class pkg_bredcshortlinksInstallerScript
     public function preflight($type, $parent): bool
     {
         if (in_array($type, ['install', 'update'], true)
-            && (string) $parent->getManifest()->updateservers->server === self::TARGET) {
+            && (string) ($parent->getManifest()->updateservers->server ?? '') === self::TARGET
+            && preg_match('/^\d+\.\d+\.\d+$/D', (string) $parent->getManifest()->version)) {
             $db = Factory::getContainer()->get(DatabaseInterface::class);
+            // Stop before Joomla can attach this package to an unrelated or ambiguous feed.
+            $targets = $db->setQuery("SELECT s.update_site_id,s.type,e.element,e.type AS extension_type
+                FROM #__update_sites s LEFT JOIN #__update_sites_extensions x USING(update_site_id)
+                LEFT JOIN #__extensions e USING(extension_id)
+                WHERE s.location=" . $db->quote(self::TARGET))->loadObjectList();
+            $oldCount = $db->setQuery("SELECT COUNT(*) FROM #__update_sites s
+                JOIN #__update_sites_extensions x USING(update_site_id)
+                JOIN #__extensions e USING(extension_id)
+                WHERE e.element='com_bredcshortlinks' AND e.type='component' AND s.location="
+                . $db->quote(self::LEGACY))->loadResult();
+            if ((int) $oldCount > 1 || count($targets) > 1 || ($targets && (
+                $targets[0]->type !== 'extension' || $targets[0]->element !== 'pkg_bredcshortlinks'
+                || $targets[0]->extension_type !== 'package'))) {
+                Factory::getApplication()->enqueueMessage(
+                    'Shortlinks update site conflict. Review duplicate or shared package registrations before installation.',
+                    'error'
+                );
+                return false;
+            }
             $this->prior = $db->setQuery('SELECT location,enabled FROM #__update_sites WHERE location IN ('
                 . $db->quote(self::LEGACY) . ',' . $db->quote(self::TARGET) . ')')->loadAssocList('location', 'enabled');
         }
@@ -30,7 +50,7 @@ class pkg_bredcshortlinksInstallerScript
             return true;
         }
         $xml = $parent->getManifest();
-        if ((string) $xml->updateservers->server !== self::TARGET
+        if ((string) ($xml->updateservers->server ?? '') !== self::TARGET
             || !preg_match('/^\d+\.\d+\.\d+$/D', (string) $xml->version)) {
             return true;
         }
@@ -68,7 +88,7 @@ class pkg_bredcshortlinksInstallerScript
         foreach ($rows as $row) {
             if ($row->location === self::TARGET) {
                 if ((int) $row->owner !== $pkg || (int) $row->owners !== 1 || $row->type !== 'extension') {
-                    return; // Never claim a shared or unrelated endpoint.
+                    throw new RuntimeException('Shortlinks package feed ownership changed during installation.');
                 }
                 $new[] = $row;
             } elseif ((int) $row->owner === $child && $row->location === self::LEGACY
@@ -79,7 +99,7 @@ class pkg_bredcshortlinksInstallerScript
             }
         }
         if (count($new) > 1 || count($legacy) > 1) {
-            return;
+            throw new RuntimeException('Ambiguous Shortlinks update sites.');
         }
         $old = $legacy[0] ?? null;
         $feed = $new[0] ?? null;
