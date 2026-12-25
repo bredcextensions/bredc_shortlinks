@@ -65,6 +65,16 @@ $signature=static function () use ($db) {
         ORDER BY s.location,x.extension_id")->loadRowList();
 };
 $baseline=$signature();
+$db->transactionStart();
+try {
+    $guard->run();
+    throw new RuntimeException('Nested transaction accepted');
+} catch (RuntimeException $error) {
+    if ($error->getMessage() !== 'A dedicated Joomla connection is required.') throw $error;
+} finally {
+    $db->transactionRollback();
+}
+echo "PASS existing transaction refused\n";
 foreach ([1,2] as $pass) {
     $guard->run();
     if ($signature()!==$baseline || $find()->enabled) throw new RuntimeException('State changed after rebuild');
