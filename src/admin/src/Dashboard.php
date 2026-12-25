@@ -64,7 +64,7 @@ trait Dashboard
         }
         [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1), $filter);
         // Fetch the current page's article associations in one query, only in administrator.
-        $usage = [];
+        $usage = $seen = $pasted = [];
         $usageCounts = [];
         if ($hasUsage && $items) {
             $ids = implode(',', array_map('intval', array_column($items, 'id')));
@@ -72,9 +72,29 @@ trait Dashboard
                 JOIN #__content c ON c.id=a.article_id WHERE c.state<>-2 AND a.link_id IN (' . $ids . ')
                 ORDER BY c.title,c.id')->loadObjectList();
             foreach ($articles as $article) {
+                $seen[$article->link_id][$article->id] = true;
                 $usageCounts[$article->link_id] = ($usageCounts[$article->link_id] ?? 0) + 1;
                 if ($user->authorise('core.edit', 'com_content.article.' . $article->id)) {
                     $usage[$article->link_id][] = $article;
+                }
+            }
+            // One candidate scan per administrator page. Keep saved usage and pasted hints separate.
+            if ($canDelete) {
+                $routes = [];
+                $terms = ["LOCATE('{bredcshortlinks', body)"];
+                foreach ($items as $item) {
+                    $routes[$item->id] = $this->shortUrl($item->alias);
+                    $terms[] = 'LOCATE(' . $db->quote($item->alias) . ', body)';
+                }
+                $sql = "SELECT id,body FROM (SELECT id,CONCAT_WS(' ',introtext,`fulltext`) AS body
+                    FROM #__content WHERE state<>-2) candidates WHERE " . implode(' OR ', $terms);
+                $db->setQuery($sql);
+                foreach ($db->getIterator() as $candidate) {
+                    foreach ($routes as $id => $url) {
+                        if (!isset($seen[$id][$candidate->id]) && PastedReferences::matches($candidate->body, $url, $id)) {
+                            $pasted[$id] = ($pasted[$id] ?? 0) + 1;
+                        }
+                    }
                 }
             }
         }

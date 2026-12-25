@@ -87,6 +87,9 @@
                         popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
                     <div popover id="bsl-delete-<?= $id ?>" class="bsl-panel">
                         <h3><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
+                        <?php if (!empty($pasted[$id])) : ?>
+                            <div class="alert alert-warning" role="alert"><?= $t('PASTED') ?> (<?= (int) $pasted[$id] ?>)</div>
+                        <?php endif ?>
                         <?php if (!empty($usageCounts[$id])) : ?>
                             <div class="alert alert-warning" role="alert">
                                 <?= $t('IN_USE') ?> <?= $t('ARTICLES') ?> (<?= $usageCounts[$id] ?>)
