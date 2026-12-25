@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
@@ -47,8 +47,8 @@ jobs:
           (902,'Test member','fixturemember','member@example.org',NOW(),'{}');
           INSERT INTO qa_user_usergroup_map (user_id,group_id) VALUES (901,3),(902,2);
           UPDATE qa_assets SET rules='{"core.create":{"3":1}}' WHERE name='com_bredcshortlinks';
-          INSERT INTO qa_content (id,title,alias,introtext,`fulltext`,created,modified,images,urls,attribs,metakey,metadesc,metadata,created_by)
-          VALUES (9001,'Test','test','','',NOW(),NOW(),'{}','{}','{}','','','{}',901);
+          INSERT INTO qa_content (id,title,alias,introtext,`fulltext`,created,modified,images,urls,attribs,metakey,metadesc,metadata,created_by,language)
+          VALUES (9001,'Test','test','','',NOW(),NOW(),'{}','{}','{}','','','{}',901,'*');
           SQL
           test_file="$GITHUB_WORKSPACE/tests/isolated-joomla.php"
           php "$test_file" roles
