@@ -6,7 +6,16 @@ on:
 permissions:
   contents: read
 jobs:
-  names:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          python -m pip install -q playwright
+          python tests/beta040-repair.py
+  installation:
     strategy:
       matrix:
         origin: [fresh, upgrade]
