@@ -40,7 +40,9 @@ if ($argv[1]==='off') {
     echo "PASS disabled package feed\n";
     exit;
 }
-if (count($updates)!==1 || !$model->update($updates)) {
+if (count($updates)!==1) throw new RuntimeException("Expected one candidate");
+$model->update($updates);
+if (!$model->getState("result")) {
     print_r($app->getMessageQueue());
     throw new RuntimeException('Staged update failed');
 }

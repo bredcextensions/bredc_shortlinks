@@ -137,3 +137,5 @@ jobs:
             php cli/joomla.php extension:install --path="$pkg"
             grep -q '0.3.0-beta9' administrator/manifests/packages/pkg_bredcshortlinks.xml
           fi
+
+            bash "$GITHUB_WORKSPACE/tests/languages9.sh"

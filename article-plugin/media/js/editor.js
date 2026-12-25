@@ -63,7 +63,18 @@ function collect(container, html) {
   const notice = container.querySelector('[data-broken]');
   notice.hidden = !broken.size;
   notice.textContent = broken.size ? container.dataset.missing + ' · ' + [...broken].join(', ') : '';
-  return [...urls].filter(url => !/com_bredcshortlinks/i.test(url));
+  const sample = new URL(container.dataset.sample || container.dataset.root, container.dataset.root);
+  const marker = 'bredc-route-sample';
+  const prefix = sample.pathname.split(marker)[0];
+  return [...urls].filter(value => {
+    const url = new URL(value);
+    if (url.origin !== sample.origin) return true;
+    if (url.searchParams.get('option') === 'com_bredcshortlinks') return false;
+    if (!sample.pathname.includes(marker) || !url.pathname.startsWith(prefix)) return true;
+    const suffix = sample.pathname.split(marker)[1];
+    const tail = url.pathname.slice(prefix.length);
+    return !tail.endsWith(suffix) || !/^[a-z0-9][a-z0-9-]{2,47}$/.test(tail.slice(0, tail.length - suffix.length));
+  });
 }
 
 function scan(container, initial = false) {

@@ -31,10 +31,11 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-beta9.2'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-beta9.3'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
-        $html = '<div data-bredc-editor data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
+        $sample = ArticleLinks::shortUrl(Factory::getApplication(), 'bredc-route-sample');
+        $html = '<div data-bredc-editor data-sample="' . htmlspecialchars($sample, ENT_QUOTES) . '" data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
             . '" data-all="' . $label('ALL') . '" data-none="' . $label('CLEAR') . '" data-limit="' . $label('LIMIT')
             . '" data-missing="' . $label('MISSING') . '" data-no-match="' . $label('NO_MATCH') . '">'
             . '<div class="alert alert-warning text-break" role="alert" hidden data-broken></div><button type="button" class="btn btn-sm btn-secondary" data-scan>'

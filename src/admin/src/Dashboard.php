@@ -39,6 +39,14 @@ trait Dashboard
     private function shortUrl(string $alias): string
     {
         $items = $this->app->getMenu('site')->getItems('component', self::COMPONENT) ?: [];
+        // Prefer the current content language and fall back to a shared menu.
+        if ($items && method_exists($this->app, 'getLanguage')) {
+            $tag = $this->app->getLanguage()->getTag();
+            $rank = static fn ($item) => match ($item->language ?? '*') {
+                $tag => 0, '*' => 1, default => 2,
+            };
+            usort($items, static fn ($a, $b) => $rank($a) <=> $rank($b));
+        }
         foreach ($items as $item) {
             if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
                 return Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='

@@ -118,6 +118,14 @@ final class ArticleLinks
     public static function shortUrl(object $app, string $alias): string
     {
         $items = $app->getMenu('site')->getItems('component', 'com_bredcshortlinks') ?: [];
+        // Prefer the current content language and fall back to a shared menu.
+        if ($items && method_exists($app, 'getLanguage')) {
+            $tag = $app->getLanguage()->getTag();
+            $rank = static fn ($item) => match ($item->language ?? '*') {
+                $tag => 0, '*' => 1, default => 2,
+            };
+            usort($items, static fn ($a, $b) => $rank($a) <=> $rank($b));
+        }
         foreach ($items as $item) {
             if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
                 return Route::link('site', 'index.php?option=com_bredcshortlinks&view=go&Itemid='
