@@ -23,6 +23,9 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
     <header class="bsl-row">
         <h1><?= $t($admin ? 'ALL' : 'TITLE') ?></h1>
         <span><?= $t('RESULTS') ?> · <?= $total ?></span>
+        <?php if ($admin && \Bredc\Component\Bredcshortlinks\Administrator\UpdateSiteRebuild::allowed()) : ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= $e(Route::_('index.php?option=com_bredcshortlinks&task=display.updates', false)) ?>"><?= $t('SITES') ?></a>
+        <?php endif ?>
     </header>
     <?php if (!$admin) : ?>
         <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/default.php'; ?>

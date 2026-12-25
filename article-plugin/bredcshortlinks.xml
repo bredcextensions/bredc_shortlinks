@@ -2,9 +2,9 @@
 <extension type="plugin" group="content" method="upgrade">
  <name>Content - BREDC Shortlinks</name>
  <author>BREDC Extensions</author>
- <version>0.3.0-RC6</version>
+ <version>0.3.0-RC7</version>
  <license>GNU General Public License version 2 or later</license>
- <description>Shortlinks tab for Joomla articles. Requires BREDC Shortlinks 0.3.0-RC6 and MySQL or MariaDB. Testing only.</description>
+ <description>Shortlinks tab for Joomla articles. Requires BREDC Shortlinks 0.3.0-RC7 and MySQL or MariaDB. Testing only.</description>
  <namespace path="src">Bredc\Plugin\Content\Bredcshortlinks</namespace>
  <scriptfile>script.php</scriptfile>
  <files>

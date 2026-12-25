@@ -17,7 +17,60 @@ use Throwable;
  */
 final class UpdateSiteRebuild
 {
-    public function run(): void
+    public static function allowed(): bool
+    {
+        $app = Factory::getApplication();
+        $user = $app->getIdentity();
+        return $app->isClient('administrator') && !$user->guest && $user->id
+            && $user->authorise('core.admin', 'com_bredcshortlinks')
+            && $user->authorise('core.admin', 'com_installer')
+            && $user->authorise('core.edit.state', 'com_installer');
+    }
+
+    /** Read-only inventory. Do not expose download keys, full paths or query strings. */
+    public function preview(bool $lock = false): array
+    {
+        if (!self::allowed()) {
+            throw new RuntimeException('Administrator access required.', 403);
+        }
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $all = $db->setQuery("SELECT s.update_site_id,s.name,s.type,s.location,s.enabled,s.extra_query,
+            x.extension_id,e.element,e.type AS kind FROM #__update_sites s
+            LEFT JOIN #__update_sites_extensions x USING(update_site_id)
+            LEFT JOIN #__extensions e USING(extension_id)
+            ORDER BY s.update_site_id,x.extension_id" . ($lock ? ' FOR UPDATE' : ''))->loadObjectList();
+        $sites = $locations = [];
+        foreach ($all as $row) {
+            $id = (int) $row->update_site_id;
+            $sites[$id] ??= ['host'=>(string) parse_url($row->location, PHP_URL_HOST),
+                'enabled'=>(bool) $row->enabled, 'owners'=>[], 'ours'=>false,
+                'standard'=>in_array($row->location, [
+                    'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml',
+                    'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/package-updates.xml',
+                ], true)];
+            $locations[$row->location][$id] = true;
+            if ($row->extension_id) {
+                $sites[$id]['owners'][] = $row->element ?: '#' . (int) $row->extension_id;
+            }
+            if (($row->kind === 'component' && $row->element === 'com_bredcshortlinks')
+                || ($row->kind === 'package' && $row->element === 'pkg_bredcshortlinks')) {
+                $sites[$id]['ours'] = true;
+            }
+        }
+        $ours = array_filter($sites, static fn ($s) => $s['ours']);
+        $ready = $ours && PluginHelper::isEnabled('extension','joomla');
+        foreach ($all as $row) {
+            if (isset($ours[$row->update_site_id]) && (count($locations[$row->location]) !== 1
+                || $row->type !== 'extension' || !str_starts_with($row->location, 'https://')
+                || !$ours[$row->update_site_id]['host'])) {
+                $ready = false;
+            }
+        }
+        return ['sites'=>$sites, 'ours'=>$ours, 'ready'=>(bool) $ready,
+            'revision'=>hash('sha256', serialize($all))];
+    }
+
+    public function run(?string $revision = null): void
     {
         $app = Factory::getApplication();
         $user = $app->getIdentity();
@@ -36,6 +89,10 @@ final class UpdateSiteRebuild
         $model->setCurrentUser($user);
         $db->transactionStart(true);
         try {
+            $current = $this->preview(true);
+            if (!$current['ready'] || ($revision !== null && !hash_equals($current['revision'], $revision))) {
+                throw new RuntimeException('Registration review required.');
+            }
             $before = $this->snapshot($db);
             if (!$before) {
                 throw new RuntimeException('No Shortlinks registration to preserve.');

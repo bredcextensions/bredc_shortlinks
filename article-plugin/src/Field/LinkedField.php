@@ -31,7 +31,7 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-RC6.1'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-RC7.1'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
         $language = (string) $this->form->getValue('language');

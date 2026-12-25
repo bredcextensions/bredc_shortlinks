@@ -1,8 +1,9 @@
-name: Shortlinks RC6 release dry run
+name: Shortlinks RC7 release dry run
 on:
   push:
     branches: [testing]
     paths:
+      - '.github/workflows/joomla.yml'
       - 'package/**'
       - 'src/**'
       - 'article-plugin/**'
