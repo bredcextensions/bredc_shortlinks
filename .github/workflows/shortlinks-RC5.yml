@@ -130,6 +130,8 @@ jobs:
           mysql -uroot -proot jtest -e "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
           php cli/joomla.php extension:install --path="$pkg"
           verify_plugin 0
+          php "$GITHUB_WORKSPACE/tests/rebuild-rc5.php" component
+          verify_plugin 0
           mysql -uroot -proot jtest -e 'SELECT COUNT(*) FROM qa_bredcshortlinks_articles'
           if [[ "$origin" == RC4 ]]; then
             # Restart from the untouched RC4 snapshot before the external update.
@@ -147,6 +149,8 @@ jobs:
             test "$(site_count com_bredcshortlinks)" = 0
             feed='https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/bebfc98722171feb52ae036ed7c75da834c97947/tests/staging/rc5.xml'
             dbcheck "UPDATE qa_update_sites SET enabled=0,location='$feed' WHERE location='https://updates.invalid/shortlinks.xml'"
+            curl -fsSL --retry 4 "$feed" -o ../external.xml
+            cmp ../external.xml "$GITHUB_WORKSPACE/tests/staging/rc5.xml"
             php "$GITHUB_WORKSPACE/tests/update-rc5.php" off
             dbcheck "UPDATE qa_update_sites SET enabled=1 WHERE location='$feed'"
             php "$GITHUB_WORKSPACE/tests/update-rc5.php" stable

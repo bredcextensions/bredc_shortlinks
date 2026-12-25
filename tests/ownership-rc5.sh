@@ -102,7 +102,8 @@ for mode in dedicated disabled shared custom optout conflict duplicate; do
   echo "BEFORE rebuild $mode $(owners)"
   sql "SELECT update_site_id FROM qa_update_sites WHERE location='$feed/package.xml'" > ../old-id
   php "$GITHUB_WORKSPACE/tests/rebuild-rc5.php"
-  echo "AFTER rebuild $mode $(owners)"
+  echo "AFTER explicit recovery $mode $(owners)"
+  test "$(owners)" = NULL
   sql "SELECT update_site_id,enabled FROM qa_update_sites WHERE location='$feed/package.xml'"
   test "$(sql "SELECT COUNT(*) FROM qa_update_sites WHERE location='$feed/package.xml'")" = 1
   restore "$mode"
