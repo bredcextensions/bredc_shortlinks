@@ -7,7 +7,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('output',type=Path)
 args=parser.parse_args()
 base=Path(__file__).resolve().parents[1]
-version='0.3.0'
+version='0.3.1'
 
 def pack(files):
     buf = BytesIO()
@@ -17,7 +17,7 @@ def pack(files):
     return buf.getvalue()
 
 paths = (base/'package/files.txt').read_text().splitlines()
-if len(paths) != 45 or len(set(paths)) != 45:
+if len(paths) != 47 or len(set(paths)) != 47:
     raise ValueError('Unexpected member inventory')
 groups = {'src':{},'article-plugin':{},'package':{}}
 for path in paths:

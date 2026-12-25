@@ -18,7 +18,9 @@ src/admin/NOTICE.txt
 src/admin/access.xml
 src/admin/config.xml
 src/admin/language/en-GB/com_bredcshortlinks.ini
+src/admin/language/en-GB/com_bredcshortlinks.sys.ini
 src/admin/language/nb-NO/com_bredcshortlinks.ini
+src/admin/language/nb-NO/com_bredcshortlinks.sys.ini
 src/admin/services/provider.php
 src/admin/sql/install.sql
 src/admin/src/Controller/DisplayController.php

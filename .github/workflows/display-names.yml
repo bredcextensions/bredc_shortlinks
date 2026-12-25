@@ -1,0 +1,31 @@
+name: Shortlinks display names
+on:
+  push:
+    branches: [main]
+    paths: ['tests/display-names.php', '.github/workflows/display-names.yml', 'src/admin/language/**']
+permissions:
+  contents: read
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring, intl, zip, gd
+      - run: |
+          set -euo pipefail
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE jtest'
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          curl -fsSL --retry 4 https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip -o ../joomla.zip
+          unzip -q ../joomla.zip
+          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$(openssl rand -hex 24)Az!" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
+          for version in 0.3.0 0.3.1 0.3.1; do
+            php cli/joomla.php extension:install --path="$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-$version.zip"
+            if [[ "$version" == 0.3.1 ]]; then php "$GITHUB_WORKSPACE/tests/display-names.php"; fi
+          done

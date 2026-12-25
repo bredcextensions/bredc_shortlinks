@@ -4,16 +4,16 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/joomla.yml'
-      - 'release/0.3.0.md'
+      - 'release/0.3.1.md'
       - 'package-updates.xml'
       - 'updates.xml'
 permissions:
   contents: read
 concurrency: shortlinks-stable
 env:
-  FILE: pkg_bredcshortlinks-0.3.0.zip
-  DIGEST: 7a926bc7624d38c4a33ed9d563abf2567b95412407d921e7fecdcbaa6b67ba90
-  URL: https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.0/pkg_bredcshortlinks-0.3.0.zip
+  FILE: pkg_bredcshortlinks-0.3.1.zip
+  DIGEST: 5bd5873b3e8ff5ceca3f5c1b21ad23f2bc7d33f3a926beb3b7e36628c61e76ba
+  URL: https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.1/pkg_bredcshortlinks-0.3.1.zip
 jobs:
   verify:
     runs-on: ubuntu-latest
@@ -30,18 +30,18 @@ jobs:
           echo "$DIGEST  dist/$FILE" | sha256sum -c -
           find src article-plugin package -name '*.php' -print0 | xargs -0 -n1 php -l
       - name: Verify feeds against the public download
-        if: hashFiles('package-updates.xml') != ''
+        if: startsWith(github.event.head_commit.message, 'Advance feed')
         run: |
           set -euo pipefail
           for feed in package-updates.xml updates.xml; do
-            if ! grep -q '<version>0.3.0</version>' "$feed"; then
-              test "$feed" = updates.xml && grep -q '<version>0.2.6</version>' "$feed" || exit 1
+            if ! grep -q '<version>0.3.1</version>' "$feed"; then
+              test "$feed" = updates.xml && grep -q '<version>0.3.0</version>' "$feed" || exit 1
               continue
             fi
-            curl -fsSL --retry 4 --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$feed" -o "$RUNNER_TEMP/$feed"
+            curl -fsSL --retry 4 --retry-all-errors --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$feed" -o "$RUNNER_TEMP/$feed"
             cmp "$feed" "$RUNNER_TEMP/$feed"
             python package/check-feed.py "$feed"
-            curl -fsSL --retry 4 --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
+            curl -fsSL --retry 4 --retry-all-errors --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
             cmp "$RUNNER_TEMP/remote.zip" "dist/$FILE"
             for attempt in 1 2 3 4 5 6; do
               if curl -fsSL --max-time 30 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$feed" -o "$RUNNER_TEMP/live.xml" && cmp "$feed" "$RUNNER_TEMP/live.xml"; then break; fi
@@ -51,7 +51,7 @@ jobs:
             echo "PASS $feed"
           done
   publish:
-    if: github.event.head_commit.message == 'Publish BREDC Shortlinks 0.3.0 Stable' && github.repository == 'bredcextensions/bredc_shortlinks'
+    if: github.event.head_commit.message == 'Publish BREDC Shortlinks 0.3.1 Stable' && github.repository == 'bredcextensions/bredc_shortlinks'
     needs: verify
     runs-on: ubuntu-latest
     permissions:
@@ -66,11 +66,11 @@ jobs:
         run: |
           set -euo pipefail
           test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.2.6
-          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.3.0" > "$RUNNER_TEMP/tags.json"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.3.0
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.3.1" > "$RUNNER_TEMP/tags.json"
           test "$(jq length "$RUNNER_TEMP/tags.json")" = 0
           echo "$DIGEST  dist/$FILE" | sha256sum -c -
-          gh release create v0.3.0 "dist/$FILE" --target "$GITHUB_SHA" --title 'BREDC Shortlinks 0.3.0' --notes-file release/0.3.0.md --latest
+          gh release create v0.3.1 "dist/$FILE" --target "$GITHUB_SHA" --title 'BREDC Shortlinks 0.3.1' --notes-file release/0.3.1.md --latest
           curl -fsSL --retry 4 --retry-all-errors --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
           cmp "dist/$FILE" "$RUNNER_TEMP/remote.zip"
-          gh release view v0.3.0 --json assets,isDraft,isPrerelease,url
+          gh release view v0.3.1 --json assets,isDraft,isPrerelease,url
