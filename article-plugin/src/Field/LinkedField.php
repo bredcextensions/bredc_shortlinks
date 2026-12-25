@@ -34,7 +34,7 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => 'auto'], ['type' => 'module']
+            ['version' => '0.3.0-beta5.2'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
         $html = '<ul class="list-unstyled" data-bredc-editor>';

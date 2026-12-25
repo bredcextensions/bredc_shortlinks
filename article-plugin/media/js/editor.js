@@ -11,7 +11,7 @@ document.addEventListener('click', async (event) => {
     } else {
       const textarea = button.form.querySelector('textarea[name="jform[articletext]"]');
       const id = textarea?.id || 'jform_articletext';
-      const { JoomlaEditor } = await import('joomla.editors');
+      const { JoomlaEditor } = await import('editor-api');
       const editor = JoomlaEditor.get(id);
       if (!editor) throw new Error('Editor unavailable');
       const panel = textarea?.closest('joomla-tab-element,[role="tabpanel"]');
