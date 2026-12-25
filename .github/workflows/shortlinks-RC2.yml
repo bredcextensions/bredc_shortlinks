@@ -155,5 +155,5 @@ jobs:
             php cli/joomla.php extension:install --path="$pkg"
             grep -q '0.3.0-RC2' administrator/manifests/packages/pkg_bredcshortlinks.xml
             php "$GITHUB_WORKSPACE/tests/performance-rc1.php"
-            bash "$GITHUB_WORKSPACE/tests/languages-rc1.sh"
+            bash "$GITHUB_WORKSPACE/tests/languages-rc2.sh"
           fi
