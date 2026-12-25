@@ -79,8 +79,10 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
             $service->plan($event->getIsNew() ? 0 : (int) $event->getItem()->id, $owner, $urls);
             $this->pending[$key] = [$owner, $urls, !empty($data['bredc_self'])];
         } catch (\Throwable $error) {
-            $this->warn($error instanceof \InvalidArgumentException ? 'INVALID' : 'UNAVAILABLE');
-            $event->addResult(false);
+            // AdminModel catches this and supplies one complete save error to both editors.
+            $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
+            $key = $error instanceof \InvalidArgumentException ? 'INVALID' : 'UNAVAILABLE';
+            throw new \RuntimeException(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), 0, $error);
         }
     }
 
