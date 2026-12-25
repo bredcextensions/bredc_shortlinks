@@ -48,12 +48,15 @@ final class DisplayController extends BaseController
         }
         $session = $this->app->getSession();
         $expected = $session->get('bsl.updates.review');
-        $session->set('bsl.updates.review', null);
         $post = $this->input->post;
         $url = Route::_('index.php?option=com_bredcshortlinks&task=display.updates', false);
-        if (!$expected || $expected['expires'] <= time()
+        // A stale tab must not consume a newer review in another tab.
+        $matches = $expected && hash_equals($expected['key'], $post->getString('review',''));
+        if ($matches) {
+            $session->set('bsl.updates.review', null);
+        }
+        if (!$matches || $expected['expires'] <= time()
             || $expected['id'] !== (int) $this->app->getIdentity()->id
-            || !hash_equals($expected['key'], $post->getString('review',''))
             || $post->getInt('confirmed') !== 1) {
             $this->setRedirect($url, Text::_('COM_BREDCSHORTLINKS_REVIEW_AGAIN'), 'warning');
             return $this;

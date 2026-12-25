@@ -17,8 +17,8 @@ def run(*args):
 def prepare(dest):
     dest.mkdir()
     archive = dest / filename
-    run(tools/'build-rc7.py',archive,'--version',version)
-    run(tools/'verify-rc7.py',archive,version)
+    run(tools/'build-rc8.py',archive,'--version',version)
+    run(tools/'verify-rc8.py',archive,version)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     for name,element,kind,client in channels:
         root = ET.Element('updates')
@@ -47,7 +47,8 @@ def verify(dest):
         if entry.find('targetplatform').attrib!={'name':'joomla','version':r'6\.[0-9]+'}:
             raise ValueError('Unexpected Joomla range')
 
-with tempfile.TemporaryDirectory() as tmp:
+if __name__ == '__main__':
+  with tempfile.TemporaryDirectory() as tmp:
     a,b = Path(tmp)/'first',Path(tmp)/'second'
     for directory in (a,b):
         prepare(directory)
