@@ -11,6 +11,7 @@ use Joomla\Database\DatabaseInterface;
 use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
 
 if (PHP_SAPI !== 'cli' || !getenv('RUNNER_TEMP') || getcwd() !== getenv('RUNNER_TEMP') . '/site') exit(1);
+ob_start();
 define('_JEXEC', 1);
 define('JPATH_BASE', getcwd());
 require JPATH_BASE . '/includes/defines.php';

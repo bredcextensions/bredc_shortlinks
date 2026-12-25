@@ -11,6 +11,7 @@ use Joomla\Database\DatabaseInterface;
 use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
 
 if (PHP_SAPI !== 'cli' || !getenv('RUNNER_TEMP') || getcwd() !== getenv('RUNNER_TEMP') . '/site') exit(1);
+ob_start();
 define('_JEXEC', 1);
 define('JPATH_BASE', getcwd().'/administrator');
 require JPATH_BASE . '/includes/defines.php';
@@ -65,7 +66,7 @@ $signature=static function () use ($db) {
 };
 $baseline=$signature();
 foreach ([1,2] as $pass) {
-    $guard->run($model);
+    $guard->run();
     if ($signature()!==$baseline || $find()->enabled) throw new RuntimeException('State changed after rebuild');
     echo "PASS protected rebuild $pass $element\n";
 }
@@ -74,7 +75,7 @@ $db->setQuery("UPDATE #__update_sites SET location='https://conflict.invalid/cha
 $all=static fn()=>$db->setQuery("SELECT update_site_id,location,enabled FROM #__update_sites ORDER BY update_site_id")->loadRowList();
 $original=$all();
 try {
-    $guard->run($model);
+    $guard->run();
     throw new RuntimeException('Missing conflict refusal');
 } catch (RuntimeException $error) {
     if ($error->getMessage()!=='Review unexpected manifest registrations.') throw $error;

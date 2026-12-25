@@ -61,8 +61,8 @@ jobs:
           fi
           mysql -uroot -proot -e 'CREATE DATABASE jtest'
           pkg="$PWD/dist/pkg_bredcshortlinks-0.3.0-RC6.zip"
-          echo "3eb6823ed633ce5f4abfbda317c50845eb5b7d9049a5aace032a9fc8b9529cef  $pkg" | sha256sum -c -
-          curl -fsSL --retry 3 'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/0555efc06badafc1ffd9dbcf175af82ce7083222/dist/pkg_bredcshortlinks-0.3.0-RC6.zip' -o "$RUNNER_TEMP/remote.zip"
+          echo "9f94dc53e619f121c42089ffdda260904256f1e14b48dec7550aa6c2c6bf2b77  $pkg" | sha256sum -c -
+          curl -fsSL --retry 3 'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/d81fdfc342fe8e86dcdc514dd0631da185bdb2db/dist/pkg_bredcshortlinks-0.3.0-RC6.zip' -o "$RUNNER_TEMP/remote.zip"
           cmp "$pkg" "$RUNNER_TEMP/remote.zip"
           python package/build-rc6.py "$RUNNER_TEMP/rebuilt.zip"
           cmp "$pkg" "$RUNNER_TEMP/rebuilt.zip"
@@ -147,7 +147,7 @@ jobs:
               dbcheck "SELECT COUNT(*) FROM qa_update_sites_extensions x JOIN qa_extensions e ON x.extension_id=e.extension_id JOIN qa_update_sites s ON x.update_site_id=s.update_site_id WHERE e.element='$1' AND s.enabled=1"
             }
             test "$(site_count com_bredcshortlinks)" = 0
-            feed='https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/9908ab10571bfe333b0a09c7191aced3f34ca3e4/tests/staging/rc6.xml'
+            feed='https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/e9bf8e24af0deede4bd620f61ad7c804e4bc9b3e/tests/staging/rc6.xml'
             dbcheck "UPDATE qa_update_sites SET enabled=0,location='$feed' WHERE location='https://updates.invalid/shortlinks.xml'"
             curl -fsSL --retry 4 -w 'Feed status %{http_code} bytes %{size_download} time %{time_total}\\n' "$feed" -o ../external.xml
             cmp ../external.xml "$GITHUB_WORKSPACE/tests/staging/rc6.xml"
