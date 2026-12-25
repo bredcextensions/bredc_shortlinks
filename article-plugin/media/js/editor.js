@@ -19,7 +19,8 @@ function destinations(html) {
   });
   const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
-    for (const match of walker.currentNode.data.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
+    const text = walker.currentNode.data.replace(/\{bredcshortlinks\s+id\s+[^{}]*\}/gi, ' ');
+    for (const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
       add(match[0].replace(/[.,;!?]+$/, '').replace(/\)$/, s => match[0].includes('(') ? s : ''));
     }
   }
@@ -35,6 +36,7 @@ function scan(container) {
     const html = JoomlaEditor.get(area.id)?.getValue() ?? area.value;
     const found = destinations(html);
     container.querySelectorAll('[data-short-url]').forEach(el => found.delete(el.dataset.shortUrl));
+    container.querySelectorAll('[data-linked-url]').forEach(el => found.delete(el.dataset.linkedUrl));
     const selected = new Set(JSON.parse(hidden.value || '[]'));
     const update = () => {
       const values = Array.from(result.querySelectorAll('input:checked'), el => el.value);

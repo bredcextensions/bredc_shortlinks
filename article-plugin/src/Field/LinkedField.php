@@ -31,7 +31,7 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-beta6.1'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-beta6.2'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
         $html = '<div data-bredc-editor><button type="button" class="btn btn-sm btn-secondary" data-scan>'
@@ -42,7 +42,7 @@ final class LinkedField extends FormField
         }
         $html .= '<ul class="list-unstyled">';
         foreach ($links as $link) {
-            $html .= '<li class="mb-2 text-break"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
+            $html .= '<li class="mb-2 text-break" data-linked-url="' . htmlspecialchars($link->destination, ENT_QUOTES) . '"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
                 . '</strong> &rarr; ' . htmlspecialchars($link->destination, ENT_QUOTES);
             $html .= '<div class="small fw-bold">' . $label('CLICKS') . ' · ' . (int) $link->clicks . '</div>';
             if ($link->published && !$link->blocked) {
