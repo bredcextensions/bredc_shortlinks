@@ -47,10 +47,11 @@ foreach (['nb-NO'=>'nb/lenke','en-GB'=>'en/link'] as $lang=>$path) {
     $form->load('<form><field name="id" type="hidden"/><field name="language" type="hidden"/></form>');
     $form->setValue('id',null,9900);
     $form->setValue('language',null,$article->language);
+    $app->getLanguage()->load('plg_content_bredcshortlinks',JPATH_PLUGINS.'/content/bredcshortlinks',null,true);
     $field=new \Bredc\Plugin\Content\Bredcshortlinks\Field\LinkedField($form);
     $field->setup(new SimpleXMLElement('<field name="qa" type="linked"/>'),null);
     if (!preg_match('/data-short-url="([^"]+)"/',$field->input,$m)) throw new RuntimeException('Missing editor link');
-    $app->getLanguage()->load('plg_content_bredcshortlinks',JPATH_PLUGINS.'/content/bredcshortlinks',null,true);
+
     $override=($argv[1]==='admin'?JPATH_ADMINISTRATOR.'/templates/atum':JPATH_SITE.'/templates/cassiopeia').'/html/layouts/rc3';
     if (!is_dir($override)) mkdir($override,0755,true);
     file_put_contents($override.'/review.php','<?php defined("_JEXEC") or die; ?><section class="override"><div><?= $displayData->input ?></div></section>');
