@@ -29,7 +29,15 @@ final class UpdateSiteRebuild
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $model = $app->bootComponent('com_installer')->getMVCFactory()
             ->createModel('Updatesites', 'Administrator', ['ignore_request'=>true]);
-        if (!$model instanceof UpdatesitesModel || (int) $db->setQuery('SELECT @@session.in_transaction')->loadResult() !== 0) {
+        $db->connect();
+        $connection = $db->getConnection();
+        // MySQL and MariaDB both expose SERVER_STATUS_IN_TRANS in the protocol.
+        $idle = match (true) {
+            $connection instanceof \mysqli => ($connection->server_status & 1) === 0,
+            $connection instanceof \PDO => !$connection->inTransaction(),
+            default => false,
+        };
+        if (!$model instanceof UpdatesitesModel || !$idle) {
             throw new RuntimeException('A dedicated Joomla connection is required.');
         }
         $model->setCurrentUser($user);
