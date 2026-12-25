@@ -1,4 +1,4 @@
-name: Shortlinks RC10 release dry run
+name: Shortlinks RC11 release dry run
 on:
   push:
     branches: [testing]
