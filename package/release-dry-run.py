@@ -17,8 +17,8 @@ def run(*args):
 def prepare(dest):
     dest.mkdir()
     archive = dest / filename
-    run(tools/'build-rc9.py',archive,'--version',version)
-    run(tools/'verify-rc9.py',archive,version)
+    run(tools/'build-rc10.py',archive,'--version',version)
+    run(tools/'verify-rc10.py',archive,version)
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     for name,element,kind,client in channels:
         root = ET.Element('updates')
