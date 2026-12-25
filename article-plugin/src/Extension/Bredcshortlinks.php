@@ -67,7 +67,7 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         $key = spl_object_id($event->getItem());
         unset($this->pending[$key]);
         $data = $event->getData();
-        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_self']))
+        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_self']) && empty(array_filter((array) ($data['bredc_saved'] ?? []))))
             || !$this->allowed($event->getContext())) {
             return;
         }
@@ -77,7 +77,10 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
             $service = new ArticleLinks($this->getDatabase());
             $urls = $service->destinations($data['bredc_new'] ?? []);
             $service->plan($event->getIsNew() ? 0 : (int) $event->getItem()->id, $owner, $urls);
-            $this->pending[$key] = [$owner, $urls, !empty($data['bredc_self'])];
+            $this->pending[$key] = [
+                $owner, $urls, !empty($data['bredc_self']),
+                $event->getIsNew() ? [] : (array) ($data['bredc_saved'] ?? []),
+            ];
         } catch (\Throwable $error) {
             // AdminModel catches this and supplies one complete save error to both editors.
             $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
@@ -92,14 +95,14 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         if (!isset($this->pending[$key]) || !$this->allowed($event->getContext())) {
             return;
         }
-        [$owner, $urls, $self] = $this->pending[$key];
+        [$owner, $urls, $self, $remove] = $this->pending[$key];
         unset($this->pending[$key]);
         $id = (int) $event->getItem()->id;
         if ($self) {
             $urls[Uri::root() . 'index.php?option=com_content&view=article&id=' . $id] ??= '';
         }
         try {
-            (new ArticleLinks($this->getDatabase()))->save($id, $owner, $urls);
+            (new ArticleLinks($this->getDatabase()))->save($id, $owner, $urls, $remove);
         } catch (\Throwable) {
             $this->warn('FAILED');
         }

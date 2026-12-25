@@ -110,6 +110,14 @@ try {
 }
 check($db->querySingle('SELECT count(*) FROM bredcshortlinks_links') === 2
     && count($links->linked(10)) === 1, 'batch rollback');
+$db->exec("UPDATE bredcshortlinks_links SET clicks=7 WHERE id=1");
+$links->save(10, 1, [], [1, 2, 1]);
+check(!$links->linked(10) && isset($links->linked(12)[2]), "unlink is article scoped");
+check($links->linked(11)[1]->clicks === 7, "shared counter preserved");
+$links->save(10, 1, $rows);
+check($links->linked(10)[1]->clicks === 7, "reattach same ID and count");
+$links->save(10, 1, $rows, [1]);
+check(isset($links->linked(10)[1]), "explicit add takes precedence");
 $links->detach(10);
 check(!$links->linked(10) && count($links->linked(11)) === 1, 'article removal preserves shared link');
 $db->exec('UPDATE bredcshortlinks_links SET deleted=1 WHERE id=1');

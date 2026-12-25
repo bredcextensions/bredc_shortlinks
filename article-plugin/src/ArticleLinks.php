@@ -66,7 +66,7 @@ final class ArticleLinks
         return $pending;
     }
 
-    public function save(int $article, int $owner, array $urls): void
+    public function save(int $article, int $owner, array $urls, array $remove = []): void
     {
         if ($article < 1 || $owner < 1) {
             throw new \InvalidArgumentException();
@@ -77,6 +77,16 @@ final class ArticleLinks
             foreach (['#__content' => $article, '#__users' => $owner] as $table => $id) {
                 if (!$db->setQuery("SELECT id FROM $table WHERE id=$id FOR UPDATE")->loadResult()) {
                     throw new \RuntimeException();
+                }
+            }
+            // Unlink only from this saved article. Explicit additions on this save take precedence.
+            if ($remove) {
+                $attached = $this->linked($article);
+                foreach (array_unique(array_map('intval', $remove)) as $id) {
+                    if (isset($attached[$id]) && !isset($urls[$attached[$id]->destination])) {
+                        $db->setQuery('DELETE FROM #__bredcshortlinks_articles WHERE article_id=' . $article
+                            . ' AND link_id=' . $id)->execute();
+                    }
                 }
             }
             foreach ($this->plan($article, $owner, $urls) as $url => $id) {
