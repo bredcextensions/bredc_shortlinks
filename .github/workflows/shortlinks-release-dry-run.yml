@@ -1,4 +1,4 @@
-name: Shortlinks RC8 release dry run
+name: Shortlinks RC9 release dry run
 on:
   push:
     branches: [testing]
