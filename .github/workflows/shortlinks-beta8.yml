@@ -5,6 +5,7 @@ on:
     paths:
       - 'tests/isolated-beta8.php'
       - 'package/stage-package-feed.py'
+      - 'package/retire-legacy-feed.sql'
       - 'dist/pkg_bredcshortlinks-0.3.0-beta8.zip'
       - '.github/workflows/shortlinks-beta8.yml'
 permissions:
@@ -99,6 +100,7 @@ jobs:
             }
             echo "staged package=$(site_count pkg_bredcshortlinks) component=$(site_count com_bredcshortlinks)"
             test "$(site_count pkg_bredcshortlinks)" = 1
+            sed 's/#__/qa_/g' "$GITHUB_WORKSPACE/package/retire-legacy-feed.sql" | mysql -uroot -proot jtest
             test "$(site_count com_bredcshortlinks)" = 0
             verify_plugin 0
             cd "$RUNNER_TEMP"
