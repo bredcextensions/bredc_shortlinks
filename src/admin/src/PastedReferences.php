@@ -6,7 +6,7 @@ defined('_JEXEC') or die;
 
 final class PastedReferences
 {
-    public static function count(object $db, string $alias, array $routes, int $id, array $seen): int
+    public static function count(object $db, string $alias, array $routes, int $id, array $seen, string $basePath = ''): int
     {
         $sql = "SELECT id,body FROM (SELECT id,CONCAT_WS(' ',introtext,`fulltext`) AS body
             FROM #__content WHERE state<>-2) candidates WHERE LOCATE(" . $db->quote($alias)
@@ -16,7 +16,7 @@ final class PastedReferences
         foreach ($db->getIterator() as $article) {
             if (isset($seen[$article->id])) continue;
             foreach ($routes as $route) {
-                if (self::matches($article->body, $route, $id)) {
+                if (self::matches($article->body, $route, $id, $basePath)) {
                     ++$count;
                     break;
                 }
@@ -26,14 +26,17 @@ final class PastedReferences
     }
 
     // Advisory only. Never attach links to an article based on pasted HTML.
-    public static function matches(string $html, string $url, int $id): bool
+    public static function matches(string $html, string $url, int $id, string $basePath = ''): bool
     {
         $text = html_entity_decode($html, ENT_QUOTES | ENT_HTML5, 'UTF-8');
         $url = preg_replace('~[.]html$~i', '', $url);
         $relative = preg_replace('~^https?://[^/]+~i', '', $url);
         $route = preg_quote($relative, '~');
+        $base = '/' . trim($basePath, '/') . '/';
+        $local = $base !== '//' && str_starts_with($relative, $base)
+            ? '|' . preg_quote(substr($relative, strlen($base)), '~') : '';
         $absolute = preg_quote($url, '~');
-        return preg_match('~(?:^|[\s>"\'(=])(?:' . $absolute . '|' . $route . '|' . ltrim($route, '/')
-            . ')(?:[.]html)?(?=$|[\s<>"\'?#&),])|\{bredcshortlinks\s+id\s+' . $id . '\}~iu', $text) === 1;
+        return preg_match('~(?:^|[\s>"\'(=])(?:' . $absolute . '|' . $route . '|' . ltrim($route, '/') . $local
+            . ')(?:[.]html)?(?=$|[\s<>"\'?#&),])|\{bredcshortlinks\s+id\s+' . $id . '(?:\s+text="[^"{}<>]{1,240}")?\}~iu', $text) === 1;
     }
 }

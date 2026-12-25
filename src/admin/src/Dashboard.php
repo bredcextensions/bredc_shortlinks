@@ -97,7 +97,7 @@ trait Dashboard
                     $routes[] = Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='
                         . (int) $menu->id . '&code=' . $item->alias . ($lang === '*' ? '' : '&lang=' . rawurlencode($lang)), false, 0, true);
                 }
-                $pasted[$review] = PastedReferences::count($db, $item->alias, array_unique($routes), $review, $seen[$review] ?? []);
+                $pasted[$review] = PastedReferences::count($db, $item->alias, array_unique($routes), $review, $seen[$review] ?? [], Uri::root(true));
             }
         }
         $base = $this->baseUrl();

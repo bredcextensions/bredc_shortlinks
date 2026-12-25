@@ -2,12 +2,12 @@
 <extension type="package" method="upgrade">
  <name>BREDC Shortlinks</name>
  <packagename>bredcshortlinks</packagename>
- <version>0.3.0-beta10</version>
+ <version>0.3.0-RC1</version>
  <author>BREDC Extensions</author>
  <license>GNU GPL v2 or later</license>
  <description>Testing build. New installations enable the content plugin. Updates retain the existing preference.</description>
  <files folder="packages">
-  <file type="component" id="com_bredcshortlinks">com_bredcshortlinks-0.3.0-beta10.zip</file>
-  <file type="plugin" id="bredcshortlinks" group="content">plg_content_bredcshortlinks-0.3.0-beta10.zip</file>
+  <file type="component" id="com_bredcshortlinks">com_bredcshortlinks-0.3.0-RC1.zip</file>
+  <file type="plugin" id="bredcshortlinks" group="content">plg_content_bredcshortlinks-0.3.0-RC1.zip</file>
  </files>
 </extension>
