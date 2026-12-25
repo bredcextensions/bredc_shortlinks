@@ -1,8 +1,8 @@
-# Article editor beta 9
+# Article editor beta 10
 
 For an isolated Joomla 6 test site with MySQL or MariaDB using the standard article editor layout.
 
-1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta9.zip) (component 0.3.0-beta9 and plugin 0.3.0-beta9) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
+1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta10.zip) (component 0.3.0-beta10 and plugin 0.3.0-beta10) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
 2. Use an account with article authoring rights and Create in BREDC Shortlinks. Open a new article from the administrator or a frontend article submission menu.
 3. Open **Shortlinks**. Select the article checkbox for a link to the article itself, or add up to 20 HTTP(S) destinations with optional aliases. Both options can be used together. Save the article.
 4. In the saved article use **Insert into article** at the current editor selection, or use **Copy tag** and paste a tag such as `{bredcshortlinks id 10}` into ordinary article text. Save again. The number identifies the link, not the article.
@@ -48,10 +48,10 @@ Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. 
 
 ## Administrator article usage
 
-Choose **Linked to articles** or **No linked articles** and search. Article usage counts saved associations excluding Trash. Expand for editable article links. The delete dialog warns of affected articles. URLs pasted without an association are outside this count. Administrators see a separate possible-reference warning on deletion for matches in non-trashed article introductions and full text. This advisory check matches the generated route, equivalent root-relative forms and simple ID tags. Alternate menus, other domains and dynamically generated markup can be missed. Examples in text can also trigger a warning.
+Choose **Linked to articles** or **No linked articles** and search. Article usage counts saved associations excluding Trash. Expand for editable article links. The delete dialog warns of affected articles. URLs pasted without an association are outside this count. Administrators see a separate possible-reference warning on deletion for matches in non-trashed article introductions and full text. Selecting **Delete** opens a review for that link. No deletion takes place until confirmation. The review checks public Shortlinks menu routes, relative forms, optional .html suffixes and simple ID tags. Ordinary dashboard requests skip this article text scan. Other domains, historical menu URLs and dynamically generated markup can be missed. Examples in text can also trigger a warning.
 
-The scanner skips existing local shortlink paths for the current Shortlinks menu, including links pasted from another article. Links on external domains remain eligible. On multilingual sites publish a public redirect menu per language. The current language takes precedence over a shared menu.
+The scanner skips existing local shortlink paths across public Shortlinks menus with or without .html, including links pasted from another article. Links on external domains remain eligible. On multilingual sites publish a public redirect menu per language. The saved article language is preferred. For an article set to All, the current interface language is used. A shared menu is preferred over an unrelated language. After changing language, save and reopen the article before inserting a URL. Previously inserted literal URLs are unchanged.
 
 ## Package migration
 
-The testing workflow verifies fresh installation, standalone 0.2.6 and beta 8 upgrades, and a beta 8 snapshot rollback. See [migration notes](package/MIGRATION.md). The component feed remains active.
+The testing workflow verifies fresh installation, standalone 0.2.6 and beta 9 upgrades, and a beta 9 snapshot rollback. See [migration notes](package/MIGRATION.md). The component feed remains active.
