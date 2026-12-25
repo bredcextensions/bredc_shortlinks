@@ -16,6 +16,9 @@ define('_JEXEC', 1);
 define('JPATH_BASE', getcwd().'/administrator');
 require JPATH_BASE . '/includes/defines.php';
 require JPATH_BASE . '/includes/framework.php';
+define('JPATH_COMPONENT', JPATH_ADMINISTRATOR.'/components/com_bredcshortlinks');
+define('JPATH_COMPONENT_ADMINISTRATOR',JPATH_COMPONENT);
+$_SERVER['REQUEST_METHOD']='POST';
 $container = Factory::getContainer();
 foreach (['session','session.web',Joomla\Session\SessionInterface::class,
     Joomla\Session\Session::class,Joomla\CMS\Session\Session::class] as $alias) {
