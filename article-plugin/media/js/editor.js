@@ -66,7 +66,7 @@ function collect(container, html) {
     urls.delete(route);
     urls.delete(linkedUrl);
   }
-  for (const id of tags) broken.add('#' + id);
+  const unlinked = [...tags].map(id => '#' + id);
   const notice = container.querySelector('[data-broken]');
   notice.hidden = !broken.size;
   notice.textContent = broken.size ? container.dataset.missing + ' · ' + [...broken].join(', ') : '';
@@ -84,18 +84,32 @@ function collect(container, html) {
   }
   const samples = JSON.parse(container.dataset.samples || '[]').map(value => new URL(value, container.dataset.root));
   const marker = 'bredc-route-sample';
-  return [...urls].filter(value => {
+  const candidates = [...urls].filter(value => {
     const url = new URL(value);
-    return !samples.some(sample => {
+    if (url.origin === new URL(container.dataset.root).origin
+        && url.searchParams.get('option') === 'com_bredcshortlinks'
+        && (url.searchParams.get('view') !== 'go' || !url.searchParams.get('code'))) return false;
+    const local = samples.some(sample => {
       if (url.origin !== sample.origin) return false;
-      if (url.searchParams.get('option') === 'com_bredcshortlinks') return true;
+      if (url.searchParams.get('option') === 'com_bredcshortlinks') {
+        return url.searchParams.get('view') === 'go' && url.searchParams.has('code');
+      }
       const [prefix, suffix] = sample.pathname.split(marker);
       if (suffix === undefined || !url.pathname.startsWith(prefix)) return false;
       const tail = url.pathname.slice(prefix.length);
       return [suffix, '', '.html'].some(ext => tail.endsWith(ext)
         && /^[a-z0-9][a-z0-9-]{2,47}$/.test(tail.slice(0, tail.length - ext.length)));
     });
+    if (local) unlinked.push(value);
+    return !local;
   });
+  if (unlinked.length) {
+    const note = document.createElement('div');
+    note.textContent = container.dataset.unlinked + ' ' + unlinked.join(', ');
+    notice.append(note);
+    notice.hidden = false;
+  }
+  return candidates;
 }
 
 function scan(container, initial = false) {
