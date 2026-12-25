@@ -11,7 +11,13 @@ Create short URLs on your own Joomla domain. Members can manage their links from
 
 If the guide moves, edit the destination in Joomla. The printed address and its QR code keep working as long as you keep the same domain, menu path and alias.
 
-## Quick start
+## Testing branch · 0.3.0-RC1
+
+[Combined RC1 installer](dist/pkg_bredcshortlinks-0.3.0-RC1.zip) · [Release notes](RELEASE-NOTES-RC1.md) · [Article editor documentation](ARTICLE-EDITOR.md) · [Upgrade verification](package/MIGRATION.md)
+
+Use the combined package on a test site to try article integration in CodeMirror and TinyMCE. The stable installer above provides the 0.2.6 component. The RC1 package includes the updated component and content plugin.
+
+## Stable 0.2.6 quick start
 
 BREDC Shortlinks 0.2.6 supports Joomla 6 with MySQL or MariaDB. The component includes English and Norwegian Bokmål.
 
@@ -100,7 +106,9 @@ From the repository root, run the following command with the `zip` utility insta
 
 The archive must contain `bredcshortlinks.xml` at its root. Install the ZIP on a test site before distributing it.
 
-### Publish an update
+### Publish a stable component update
+
+This procedure is for the 0.2.x component channel only. Do not publish RC1 using this workflow.
 
 1. Bump the component manifest version, retain the update server, and commit the corresponding `dist/com_bredcshortlinks-X.Y.Z.zip` and documentation to main.
 2. Publish a stable GitHub release tagged `vX.Y.Z` on that commit and mark it Latest.

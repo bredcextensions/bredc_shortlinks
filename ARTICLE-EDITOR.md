@@ -1,12 +1,16 @@
-# Article editor beta 10
+# Using Shortlinks in Joomla articles
 
-For an isolated Joomla 6 test site with MySQL or MariaDB using the standard article editor layout.
+This guide covers the [0.3.0-RC1 test package](RELEASE-NOTES-RC1.md) and Joomla’s standard article editor layout.
 
-1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta10.zip) (component 0.3.0-beta10 and plugin 0.3.0-beta10) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
+## Create your first shortlink
+
+1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-RC1.zip) (component 0.3.0-RC1 and plugin 0.3.0-RC1) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
 2. Use an account with article authoring rights and Create in BREDC Shortlinks. Open a new article from the administrator or a frontend article submission menu.
 3. Open **Shortlinks**. Select the article checkbox for a link to the article itself, or add up to 20 HTTP(S) destinations with optional aliases. Both options can be used together. Save the article.
-4. In the saved article use **Insert into article** at the current editor selection, or use **Copy tag** and paste a tag such as `{bredcshortlinks id 10}` into ordinary article text. Save again. The number identifies the link, not the article.
+4. In the saved article use **Insert into article** at the current editor selection, or use **Copy tag** and paste a tag such as `{bredcshortlinks id 10}` into ordinary article text. Save again. The number identifies the link.
 5. View the article. The tag becomes a clickable short URL. Only redirects count clicks.
+
+**Example** — Select a destination in the Shortlinks tab, save the article, then enter a label such as “Read more” and use **Insert into article**. If Joomla assigned link ID 19, the editor inserts `{bredcshortlinks id 19 text="Read more"}`. Use the ID shown in your own article. The published page displays a clickable “Read more” link.
 
 Short links are public even when created on drafts. Joomla still checks access at the destination. Editors with Shortlinks Create can see linked destinations. Do not use private URLs.
 
@@ -26,7 +30,7 @@ Run `php tests/article-links.php` with SQLite3 for offline service checks. Run `
 4. Paste a tag as text. Viewing should add zero clicks. Following the link should add one. Disable the destination, check that the tag disappears, then enable it and verify it returns.
 5. Try a malformed URL and a conflicting alias. Each must yield one complete error. Remove the invalid row and confirm Save & Close works.
 
-## Beta 6 editor workflow
+## Find URLs and insert links
 
 Open **Shortlinks** to scan the current article or press **Find article URLs** to refresh the list. The scan reads absolute HTTP and HTTPS links and plain text in the browser. It resolves relative anchor destinations, including query-only links, against the public Joomla root. Check the displayed absolute address before selecting a relative link, especially on nested SEF routes. It ignores code, scripts, existing associated destinations and the displayed short URLs. Select only the destinations to create on save. Detected and manual rows share a limit of 20. Scanning and saving selections leave the source text unchanged.
 
@@ -36,7 +40,7 @@ Save once to obtain link IDs. In the editor, position the cursor, return to Shor
 - **Optional link text for tag** sets the visible label. For example, `{bredcshortlinks id 12 text="Visit BREDC"}` renders a link labelled Visit BREDC. Use plain text without braces, angle brackets or double quotes.
 - **Insert short URL** inserts the URL directly. It stays in the article when the association is removed or the plugin is disabled. Only associated tags follow the plugin's display rules.
 
-Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. Run `python3 package/prepare-feed.py dist/pkg_bredcshortlinks-X.Y.Z.zip` on a future stable package to print candidate XML. It refuses prereleases. No package feed is registered or published. Review the release asset, Joomla compatibility range, package ownership and existing component feed before enabling distribution.
+Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. Run `python3 package/prepare-feed.py dist/pkg_bredcshortlinks-X.Y.Z.zip` on a future stable package to print candidate XML. It refuses prereleases. The package does not register a production package feed. Review the release asset, Joomla compatibility range, package ownership and existing component feed before enabling distribution.
 
 ## Preview, apply and undo
 
@@ -48,10 +52,10 @@ Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. 
 
 ## Administrator article usage
 
-Choose **Linked to articles** or **No linked articles** and search. Article usage counts saved associations excluding Trash. Expand for editable article links. The delete dialog warns of affected articles. URLs pasted without an association are outside this count. Administrators see a separate possible-reference warning on deletion for matches in non-trashed article introductions and full text. Selecting **Delete** opens a review for that link. No deletion takes place until confirmation. The review checks public Shortlinks menu routes, relative forms, optional .html suffixes and simple ID tags. Ordinary dashboard requests skip this article text scan. Other domains, historical menu URLs and dynamically generated markup can be missed. Examples in text can also trigger a warning.
+Choose **Linked to articles** or **No linked articles** and search. Article usage counts saved associations excluding Trash. Expand for editable article links. The delete dialog warns of affected articles. URLs pasted without an association are outside this count. Administrators see a separate possible-reference warning on deletion for matches in non-trashed article introductions and full text. Selecting **Delete** opens a review for that link. No deletion takes place until confirmation. The review checks public Shortlinks menu routes, relative forms, optional .html suffixes and ID tags with or without custom labels. Ordinary dashboard requests skip this article text scan. Other domains, historical menu URLs and dynamically generated markup can be missed. Examples in text can also trigger a warning.
 
 The scanner skips existing local shortlink paths across public Shortlinks menus with or without .html, including links pasted from another article. Links on external domains remain eligible. On multilingual sites publish a public redirect menu per language. The saved article language is preferred. For an article set to All, the current interface language is used. A shared menu is preferred over an unrelated language. After changing language, save and reopen the article before inserting a URL. Previously inserted literal URLs are unchanged.
 
 ## Package migration
 
-The testing workflow verifies fresh installation, standalone 0.2.6 and beta 9 upgrades, and a beta 9 snapshot rollback. See [migration notes](package/MIGRATION.md). The component feed remains active.
+The testing workflow verifies fresh installation, standalone 0.2.6 and beta 10 upgrades, and a beta 10 snapshot rollback. See [migration notes](package/MIGRATION.md). The stable component feed remains unchanged.

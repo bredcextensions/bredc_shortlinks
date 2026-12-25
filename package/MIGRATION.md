@@ -1,13 +1,22 @@
-# Beta 10 package migration rehearsal
+# RC1 upgrade and compatibility report
 
-[Workflow](../.github/workflows/shortlinks-beta10.yml) · [Verified run](https://github.com/bredcextensions/bredc_shortlinks/actions/runs/51807821557)
+[Testing workflow](../.github/workflows/shortlinks-RC1.yml) · [Passing run](https://github.com/bredcextensions/bredc_shortlinks/actions/runs/51808735113) · [Exact ZIP](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/3016951d417c60558a290850a0a86c051f39c38c/dist/pkg_bredcshortlinks-0.3.0-RC1.zip)
 
-The distributed beta retains the component update site. The migration SQL and fixture below run only on disposable Joomla 6.2.2 instances.
+Joomla 6.2.2 with MySQL on disposable Linux runners. Each row describes one verified combination.
 
-1. Test fresh installation, upgrade from standalone 0.2.6 and upgrade from beta 9. Snapshot beta 9 files and SQL together before upgrading.
-2. Stage a reserved .invalid registration. Only pass the new package site ID to guard10.sql in the same connection for this rehearsal. It clears the marker on consumption. Never resupply an existing ID. The tests replay the script without a marker and verify that the second pass has no effect.
+| Starting point | PHP | Result |
+| --- | --- | --- |
+| Fresh | 8.3 | Passed |
+| Standalone 0.2.6 | 8.4 | Passed |
+| Combined beta 10 | 8.5 | Passed, including external update and rollback |
 
-| Legacy setup | Component enabled | Candidate enabled |
+## External update
+
+The runner compared the externally downloaded ZIP byte for byte with the checked-out archive and checked SHA-256. It installed directly and then restored the beta 10 files and database before a separate Joomla update. Only the runner registered the [RC feed](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/5cd6708c3651b12acc1cf281e74885029eeafbe4/tests/staging/rc1.xml). Disabled registration and stable-only checks offered no RC. Selecting RC stability installed the exact candidate via Joomla UpdateModel. The plugin stayed disabled by choice. The article association and 17 clicks survived. The paired beta 10 snapshot restored the original feed and plugin state. RC1 then reinstalled successfully.
+
+The staging guard uses a one-use candidate ID. These results cover a simulated migration and replay on the runner.
+
+| Prior site | Component enabled | Candidate enabled |
 | --- | --- | --- |
 | Disabled | No | No |
 | Shared | Yes | No |
@@ -15,7 +24,16 @@ The distributed beta retains the component update site. The migration SQL and fi
 | Candidate opted out | Yes | No |
 | Dedicated official feed | No | Yes |
 
-3. Serve the temporary 0.3.0 fixture and SHA-256-bearing XML on loopback HTTPS. PHP uses a process-specific trust bundle for the runner certificate. A disabled package site makes no request. After enabling it, verify one update, Joomla download and installation, preserved plugin opt-out, 17 clicks and article association.
-4. Restore the paired beta 9 snapshot, verify its original feed, data and plugin state and reinstall beta 10. Benchmark one review in a rolled-back 5,000-article transaction. Exercise the installed field and redirects in both languages with suffixes off and on.
+## Article changes in a subdirectory
 
-This rehearsal changes the fixture version and feed location. It does not certify a future release ZIP or a public host. Before a stable migration, validate the exact release artifact and hosting endpoint, preserve user preferences before registration and review sites with ambiguous ownership manually.
+Under /demo/ the existing article 9900 changed between nb-NO and en-GB via Joomla's article table. Both installed editor fields and the tag renderer retained link 505. The literal path remained unchanged. English and Norwegian routes with and without .html each redirected once, increasing clicks from 17 to 21.
+
+An administrator test originally booted from the site directory and lost the subdirectory prefix. The corrected fixture uses the administrator entry directory and request path. The tested installer did not change.
+
+## Review performance
+
+Three on-demand checks of 25,000 generated articles with varying lengths, HTML, multilingual text, tags and unrelated links took 1,344.97, 1,335.40 and 1,337.22 ms. Each found exactly two expected references. These results describe one runner. They do not predict production latency.
+
+## Distribution boundary
+
+The installer retains the stable component update channel. No release, production registration or public documentation site was changed. Before stable publication verify the final stable ZIP, release URLs and migration ownership. Other Joomla versions, MariaDB and template overrides remain outside this matrix.
