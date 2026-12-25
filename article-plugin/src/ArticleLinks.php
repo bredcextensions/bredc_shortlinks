@@ -97,8 +97,8 @@ final class ArticleLinks
             if ($chosen) {
                 $existing = $this->linked($article,true);
                 foreach ($chosen as $id=>$row) {
-                    if (!isset($existing[$id]) && !$db->insertObject('#__bredcshortlinks_articles',
-                        (object)['article_id'=>$article,'link_id'=>$id])) throw new \RuntimeException();
+                    $pair = (object)['article_id'=>$article,'link_id'=>$id];
+                    if (!isset($existing[$id]) && !$db->insertObject('#__bredcshortlinks_articles',$pair)) throw new \RuntimeException();
                 }
                 $remove = array_diff($remove,array_keys($chosen));
             }
