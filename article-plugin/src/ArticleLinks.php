@@ -115,24 +115,28 @@ final class ArticleLinks
         $this->db->setQuery('DELETE FROM #__bredcshortlinks_articles WHERE article_id=' . $article)->execute();
     }
 
-    public static function shortUrl(object $app, string $alias): string
+    public static function routes(object $app, string $alias, string $language = ''): array
     {
-        $items = $app->getMenu('site')->getItems('component', 'com_bredcshortlinks') ?: [];
-        // Prefer the current content language and fall back to a shared menu.
-        if ($items && method_exists($app, 'getLanguage')) {
-            $tag = $app->getLanguage()->getTag();
-            $rank = static fn ($item) => match ($item->language ?? '*') {
-                $tag => 0, '*' => 1, default => 2,
-            };
-            usort($items, static fn ($a, $b) => $rank($a) <=> $rank($b));
-        }
+        // Explicitly request all languages. SiteMenu otherwise hides other article languages.
+        $items = $app->getMenu('site')->getItems(['component','language'], ['com_bredcshortlinks',null]) ?: [];
+        $tag = $language && $language !== '*' ? $language : ($items ? $app->getLanguage()->getTag() : '*');
+        $rank = static fn ($item) => match ($item->language ?? '*') {
+            $tag => 0, '*' => 1, default => 2,
+        };
+        usort($items, static fn ($a, $b) => $rank($a) <=> $rank($b));
+        $routes = [];
         foreach ($items as $item) {
-            if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
-                return Route::link('site', 'index.php?option=com_bredcshortlinks&view=go&Itemid='
-                    . (int) $item->id . '&code=' . $alias, false, 0, true);
-            }
+            if (($item->query['view'] ?? '') !== 'go' || (int) $item->access !== 1) continue;
+            $lang = $item->language ?? '*';
+            $routes[] = Route::link('site', 'index.php?option=com_bredcshortlinks&view=go&Itemid='
+                . (int) $item->id . '&code=' . $alias . ($lang === '*' ? '' : '&lang=' . rawurlencode($lang)), false, 0, true);
         }
-        return Uri::root() . 'index.php?option=com_bredcshortlinks&view=go&code=' . $alias;
+        return $routes ?: [Uri::root() . 'index.php?option=com_bredcshortlinks&view=go&code=' . $alias];
+    }
+
+    public static function shortUrl(object $app, string $alias, string $language = ''): string
+    {
+        return self::routes($app, $alias, $language)[0];
     }
 
     public static function render(string $html, array $links, callable $route): string

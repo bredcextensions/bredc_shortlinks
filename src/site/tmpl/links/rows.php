@@ -83,9 +83,12 @@
                     </div>
                 <?php endif ?>
                 <?php if ($canDelete && ($admin || !$item->blocked)) : ?>
+                    <?php if ($hasUsage && $review !== $id) : ?>
+                        <a class="btn btn-sm btn-outline-danger" href="<?= $e($link($page) . '&bsl_review=' . $id) ?>"><?= $t('DELETE_BTN') ?></a>
+                    <?php else : ?>
                     <button type="button" class="btn btn-sm btn-outline-danger"
                         popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
-                    <div popover id="bsl-delete-<?= $id ?>" class="bsl-panel">
+                    <div popover <?= $hasUsage ? 'data-bsl-review' : '' ?> id="bsl-delete-<?= $id ?>" class="bsl-panel">
                         <h3><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
                         <?php if (!empty($pasted[$id])) : ?>
                             <div class="alert alert-warning" role="alert"><?= $t('PASTED') ?> (<?= (int) $pasted[$id] ?>)</div>
@@ -108,6 +111,7 @@
                                 popovertargetaction="hide"><?= $t('CLOSE') ?></button>
                         </form>
                     </div>
+                    <?php endif ?>
                 <?php endif ?>
             </div>
         </article>

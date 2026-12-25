@@ -134,6 +134,6 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
             return;
         }
         $links = (new ArticleLinks($this->getDatabase()))->linked((int) $item->id);
-        $item->text = ArticleLinks::render($item->text, $links, fn($alias) => ArticleLinks::shortUrl($this->getApplication(), $alias));
+        $item->text = ArticleLinks::render($item->text, $links, fn($alias) => ArticleLinks::shortUrl($this->getApplication(), $alias, (string) ($item->language ?? '')));
     }
 }

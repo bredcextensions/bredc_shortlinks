@@ -72,6 +72,7 @@ trait Dashboard
         }
         [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1), $filter);
         // Fetch the current page's article associations in one query, only in administrator.
+        $review = $hasUsage && $canDelete ? $this->input->getInt('bsl_review', 0) : 0;
         $usage = $seen = $pasted = [];
         $usageCounts = [];
         if ($hasUsage && $items) {
@@ -86,24 +87,17 @@ trait Dashboard
                     $usage[$article->link_id][] = $article;
                 }
             }
-            // One candidate scan per administrator page. Keep saved usage and pasted hints separate.
-            if ($canDelete) {
-                $routes = [];
-                $terms = ["LOCATE('{bredcshortlinks', body)"];
-                foreach ($items as $item) {
-                    $routes[$item->id] = $this->shortUrl($item->alias);
-                    $terms[] = 'LOCATE(' . $db->quote($item->alias) . ', body)';
+            // Review only the requested visible link. Normal listing never reads article bodies.
+            foreach ($items as $item) {
+                if ((int) $item->id !== $review) continue;
+                $routes = [$this->shortUrl($item->alias)];
+                foreach ($this->app->getMenu('site')->getItems(['component','language'], [self::COMPONENT,null]) ?: [] as $menu) {
+                    if (($menu->query['view'] ?? '') !== 'go' || (int) $menu->access !== 1) continue;
+                    $lang = $menu->language ?? '*';
+                    $routes[] = Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='
+                        . (int) $menu->id . '&code=' . $item->alias . ($lang === '*' ? '' : '&lang=' . rawurlencode($lang)), false, 0, true);
                 }
-                $sql = "SELECT id,body FROM (SELECT id,CONCAT_WS(' ',introtext,`fulltext`) AS body
-                    FROM #__content WHERE state<>-2) candidates WHERE " . implode(' OR ', $terms);
-                $db->setQuery($sql);
-                foreach ($db->getIterator() as $candidate) {
-                    foreach ($routes as $id => $url) {
-                        if (!isset($seen[$id][$candidate->id]) && PastedReferences::matches($candidate->body, $url, $id)) {
-                            $pasted[$id] = ($pasted[$id] ?? 0) + 1;
-                        }
-                    }
-                }
+                $pasted[$review] = PastedReferences::count($db, $item->alias, array_unique($routes), $review, $seen[$review] ?? []);
             }
         }
         $base = $this->baseUrl();
@@ -111,7 +105,7 @@ trait Dashboard
         $wa = $this->app->getDocument()->getWebAssetManager();
         $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=08');
         $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
-        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=022', [],
+        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=10', [],
             ['defer' => true], ['bredc.qr']);
         require JPATH_ADMINISTRATOR . '/components/com_bredcshortlinks/tmpl/links/default.php';
     }
