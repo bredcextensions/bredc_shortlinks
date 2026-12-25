@@ -126,3 +126,6 @@ $links->detach(10);
 check(!$links->linked(10) && count($links->linked(11)) === 1, 'article removal preserves shared link');
 $db->exec('UPDATE bredcshortlinks_links SET deleted=1 WHERE id=1');
 check(!$links->linked(11), 'deleted links excluded');
+check(isset($links->linked(11, true)[1]), 'deleted association retained for editor warning');
+$links->save(11, 1, [], [1]);
+check(!$links->linked(11, true), 'deleted association can be unlinked');

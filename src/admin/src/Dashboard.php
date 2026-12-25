@@ -57,6 +57,20 @@ trait Dashboard
         $canDelete = $admin || $user->authorise('core.delete', self::COMPONENT);
         $search = trim($this->input->getString('q', ''));
         [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1));
+        // Fetch the current page's article associations in one query, only in administrator.
+        $usage = [];
+        if ($admin && $items && \Joomla\CMS\Plugin\PluginHelper::isEnabled('content', 'bredcshortlinks')) {
+            $ids = implode(',', array_map('intval', array_column($items, 'id')));
+            $db = Factory::getContainer()->get(DatabaseInterface::class);
+            $articles = $db->setQuery('SELECT a.link_id,c.id,c.title FROM #__bredcshortlinks_articles a
+                JOIN #__content c ON c.id=a.article_id WHERE c.state<>-2 AND a.link_id IN (' . $ids . ')
+                ORDER BY c.title,c.id')->loadObjectList();
+            foreach ($articles as $article) {
+                if ($user->authorise('core.edit', 'com_content.article.' . $article->id)) {
+                    $usage[$article->link_id][] = $article;
+                }
+            }
+        }
         $base = $this->baseUrl();
         $action = Uri::base() . $base;
         $wa = $this->app->getDocument()->getWebAssetManager();

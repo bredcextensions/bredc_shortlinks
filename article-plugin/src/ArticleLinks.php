@@ -13,11 +13,11 @@ final class ArticleLinks
 {
     public function __construct(private DatabaseInterface $db) {}
 
-    public function linked(int $article): array
+    public function linked(int $article, bool $includeDeleted = false): array
     {
         return $this->db->setQuery('SELECT l.* FROM #__bredcshortlinks_links l
             JOIN #__bredcshortlinks_articles a ON a.link_id=l.id
-            WHERE l.deleted=0 AND a.article_id=' . $article . ' ORDER BY l.id')->loadObjectList('id');
+            WHERE ' . ($includeDeleted ? '' : 'l.deleted=0 AND ') . 'a.article_id=' . $article . ' ORDER BY l.id')->loadObjectList('id');
     }
 
     public function destinations(array $rows): array
@@ -83,7 +83,7 @@ final class ArticleLinks
             }
             // Unlink only from this saved article. Explicit additions on this save take precedence.
             if ($remove) {
-                $attached = $this->linked($article);
+                $attached = $this->linked($article, true);
                 foreach (array_unique(array_map('intval', $remove)) as $id) {
                     if (isset($attached[$id]) && !isset($urls[$attached[$id]->destination])) {
                         $db->setQuery('DELETE FROM #__bredcshortlinks_articles WHERE article_id=' . $article

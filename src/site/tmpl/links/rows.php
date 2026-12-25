@@ -21,6 +21,16 @@
                     <small class="bsl-meta">
                         <?= $t('OWNER') ?> <?= $e($item->owner_username ?? $t('UNKNOWN_USER')) ?> · <?= $e($item->created) ?> UTC
                     </small>
+                    <?php if (!empty($usage[$id])) : ?>
+                        <details>
+                            <summary><?= $t('ARTICLES') ?> (<?= count($usage[$id]) ?>)</summary>
+                            <ul class="mb-1">
+                                <?php foreach ($usage[$id] as $article) : ?>
+                                    <li><a href="index.php?option=com_content&amp;task=article.edit&amp;id=<?= (int) $article->id ?>"><?= $e($article->title) ?></a></li>
+                                <?php endforeach ?>
+                            </ul>
+                        </details>
+                    <?php endif ?>
                 <?php endif ?>
                 <?php if ($active) : ?>
                     <button type="button" class="btn btn-sm btn-primary" data-copy

@@ -1,30 +1,67 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
-// Read inert HTML only. Do not fetch destinations or modify article text.
-function destinations(html) {
+// Inspect inert markup. Resolve article-relative hrefs against Joomla's public root,
+// never the administrator URL. Only replace exact matches after an explicit click.
+function inspectArticle(html, root, replace = null) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const doc = template.content;
-  doc.querySelectorAll('script,style,pre,code,textarea').forEach(el => el.remove());
+  const ignored = 'script,style,pre,code,textarea,noscript';
   const urls = new Set();
-  const add = (value) => {
-    if (!/^https?:\/\//i.test(value) || value.length > 2048 || /\s/.test(value)) return;
+  const tags = new Set();
+  let changed = 0;
+  function visit(value) {
+    if (!value || /^[#?]/.test(value) || /[\s{}\\]/.test(value)) return null;
     try {
-      const url = new URL(value);
-      if (!url.username && !url.password && !value.includes('com_bredcshortlinks')) urls.add(value);
-    } catch { /* Invalid URL. */ }
-  };
-  doc.querySelectorAll('a[href]').forEach(a => {
-    add(a.getAttribute('href').trim());
-    a.remove();
-  });
+      const url = new URL(value, root);
+      if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) return null;
+      const destination = /^https?:\/\//i.test(value) ? value : url.href;
+      urls.add(destination);
+      if (replace && destination === replace.linkedUrl) {
+        changed++;
+        return replace.route;
+      }
+    } catch { /* Leave invalid destinations unchanged. */ }
+    return null;
+  }
+  for (const a of doc.querySelectorAll('a[href]')) {
+    if (a.closest(ignored)) continue;
+    const next = visit(a.getAttribute('href').trim());
+    if (next) a.setAttribute('href', next);
+  }
   const walker = document.createTreeWalker(doc, NodeFilter.SHOW_TEXT);
   while (walker.nextNode()) {
-    const text = walker.currentNode.data.replace(/\{bredcshortlinks\s+id\s+[^{}]*\}/gi, ' ');
-    for (const match of text.matchAll(/https?:\/\/[^\s<>"']+/gi)) {
-      add(match[0].replace(/[.,;!?]+$/, '').replace(/\)$/, s => match[0].includes('(') ? s : ''));
-    }
+    const node = walker.currentNode;
+    if (node.parentElement?.closest(ignored + ',a')) continue;
+    const text = node.data.replace(/\{bredcshortlinks\s+id\s+(\d+)[^{}]*\}|https?:\/\/[^\s<>"'{}]+/gi, (token, id) => {
+      if (id) {
+        tags.add(id);
+        return token;
+      }
+      const raw = token.replace(/[.,;!?]+$/, '').replace(/\)$/, s => token.includes('(') ? s : '');
+      const next = visit(raw);
+      return next ? next + token.slice(raw.length) : token;
+    });
+    if (node.data !== text) node.data = text;
   }
-  return urls;
+  return { urls, tags, changed, html: changed ? template.innerHTML : html };
+}
+
+function collect(container, html) {
+  const { urls, tags } = inspectArticle(html, container.dataset.root);
+  const broken = new Set();
+  for (const row of container.querySelectorAll('[data-linked-url]')) {
+    const { linkedUrl, route, id, state } = row.dataset;
+    const used = urls.has(route) || tags.has(id);
+    if (used && state !== 'active') broken.add('#' + id);
+    tags.delete(id);
+    urls.delete(route);
+    urls.delete(linkedUrl);
+  }
+  for (const id of tags) broken.add('#' + id);
+  const notice = container.querySelector('[data-broken]');
+  notice.hidden = !broken.size;
+  notice.textContent = broken.size ? container.dataset.missing + ' · ' + [...broken].join(', ') : '';
+  return [...urls].filter(url => !/com_bredcshortlinks/i.test(url));
 }
 
 function scan(container) {
@@ -34,15 +71,33 @@ function scan(container) {
   const area = form.querySelector('textarea[name="jform[articletext]"]');
   import('editor-api').then(({ JoomlaEditor }) => {
     const html = JoomlaEditor.get(area.id)?.getValue() ?? area.value;
-    const found = destinations(html);
-    container.querySelectorAll('[data-short-url]').forEach(el => found.delete(el.dataset.shortUrl));
-    container.querySelectorAll('[data-linked-url]').forEach(el => found.delete(el.dataset.linkedUrl));
+    const found = collect(container, html);
     const selected = new Set(JSON.parse(hidden.value || '[]'));
+    const limit = document.createElement('div');
+    limit.className = 'text-danger';
+    limit.setAttribute('role', 'status');
     const update = () => {
       const values = Array.from(result.querySelectorAll('input:checked'), el => el.value);
+      limit.textContent = values.length > 20 ? container.dataset.limit : '';
       hidden.value = values.length ? JSON.stringify(values) : '';
     };
-    result.replaceChildren(found.size ? result.dataset.help : result.dataset.empty);
+    result.replaceChildren(found.length ? result.dataset.help : result.dataset.empty);
+    if (found.length) {
+      const controls = document.createElement('div');
+      controls.className = 'd-flex flex-wrap gap-2 my-2';
+      for (const [text, checked] of [[container.dataset.all, true], [container.dataset.none, false]]) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-sm btn-secondary';
+        button.textContent = text;
+        button.addEventListener('click', () => {
+          result.querySelectorAll('input').forEach(box => { box.checked = checked; });
+          update();
+        });
+        controls.append(button);
+      }
+      result.append(controls, limit);
+    }
     for (const url of found) {
       const label = document.createElement('label');
       label.className = 'd-block text-break';
@@ -90,8 +145,19 @@ document.addEventListener('click', async (event) => {
       const panel = textarea?.closest('joomla-tab-element,[role="tabpanel"]');
       const tab = panel && Array.from(document.querySelectorAll('[aria-controls]'))
         .find((el) => el.getAttribute('aria-controls') === panel.id && el.getClientRects().length);
-      const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
-      editor.replaceSelection(textarea.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
+      if (button.dataset.tagAction === 'REPLACE') {
+        const container = row.closest('[data-bredc-editor]');
+        const result = inspectArticle(editor.getValue(), container.dataset.root, row.dataset);
+        if (!result.changed) {
+          status.textContent = container.dataset.noMatch;
+          return;
+        }
+        editor.setValue(result.html);
+        scan(container);
+      } else {
+        const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
+        editor.replaceSelection(textarea.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
+      }
       if (tab && tab.getAttribute('aria-expanded') !== 'true') tab.click();
       editor.focus?.();
     }

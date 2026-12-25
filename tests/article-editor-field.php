@@ -54,8 +54,8 @@ namespace {
         }
     };
     $field = new LinkedField($app);
-    foreach (['en-GB'=>['Clicks · 12','Copy tag','Insert into article','Unlink on save','Find article URLs','Insert short URL'],
-              'nb-NO'=>['Klikk · 12','Kopier kode','Sett inn i artikkelen','Fjern koblingen ved lagring','Finn nettadresser i artikkelen','Sett inn kort nettadresse']] as $lang=>$labels) {
+    foreach (['en-GB'=>['Clicks · 12','Copy tag','Insert into article','Unlink on save','Find article URLs','Insert short URL','Select all','Replace matching URLs'],
+              'nb-NO'=>['Klikk · 12','Kopier kode','Sett inn i artikkelen','Fjern koblingen ved lagring','Finn nettadresser i artikkelen','Sett inn kort nettadresse','Velg alle','Erstatt samsvarende nettadresser']] as $lang=>$labels) {
         Text::$strings = parse_ini_file(__DIR__ . "/../article-plugin/language/$lang/plg_content_bredcshortlinks.ini",false,INI_SCANNER_RAW);
         $html = $field->render();
         foreach ($labels as $label) {
