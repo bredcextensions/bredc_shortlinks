@@ -79,7 +79,7 @@ jobs:
           fi
           if [[ "$origin" == RC1 ]]; then
             cp -a . ../before8
-            mysqldump -uroot -proot --no-tablespaces jtest > ../before8.sql
+            mysqldump -h "${MYSQL_HOST:-localhost}" --column-statistics=0 -uroot -proot --no-tablespaces jtest > ../before8.sql
           fi
           php cli/joomla.php extension:install --path="$pkg"
           verify_plugin 1
@@ -132,8 +132,8 @@ jobs:
             dbcheck "UPDATE qa_update_sites SET enabled=0,location='$feed' WHERE location='https://updates.invalid/shortlinks.xml'"
             php "$GITHUB_WORKSPACE/tests/update-rc2.php" off
             dbcheck "UPDATE qa_update_sites SET enabled=1 WHERE location='$feed'"
-            php "$GITHUB_WORKSPACE/tests/update-rc1.php" stable
-            php "$GITHUB_WORKSPACE/tests/update-rc1.php" rc
+            php "$GITHUB_WORKSPACE/tests/update-rc2.php" stable
+            php "$GITHUB_WORKSPACE/tests/update-rc2.php" rc
             grep -q '<version>0.3.0-RC2</version>' administrator/manifests/packages/pkg_bredcshortlinks.xml
             grep -q '<version>0.3.0-RC2</version>' administrator/components/com_bredcshortlinks/bredcshortlinks.xml
             grep -q '<version>0.3.0-RC2</version>' plugins/content/bredcshortlinks/bredcshortlinks.xml
