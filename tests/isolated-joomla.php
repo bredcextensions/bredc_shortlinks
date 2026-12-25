@@ -23,6 +23,7 @@ foreach (['session','session.web',Joomla\Session\SessionInterface::class,
 $_SERVER['HTTP_HOST'] = 'localhost';
 $_SERVER['REQUEST_URI'] = '/';
 $app = Factory::$application = $container->get(SiteApplication::class);
+$app->createExtensionNamespaceMap();
 $db = $container->get(DatabaseInterface::class);
 if ($db->getPrefix() !== 'qa_') throw new RuntimeException('Wrong test database');
 $plugin = $app->bootPlugin('bredcshortlinks', 'content');
