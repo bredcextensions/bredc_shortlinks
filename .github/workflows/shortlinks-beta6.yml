@@ -1,0 +1,46 @@
+name: Shortlinks isolated package verification
+on:
+  push:
+    branches: [testing]
+    paths:
+      - 'dist/pkg_bredcshortlinks-0.3.0-beta6.zip'
+      - '.github/workflows/shortlinks-beta6.yml'
+permissions:
+  contents: read
+jobs:
+  clean-install:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring, intl, zip, gd, sqlite3
+          coverage: none
+      - name: Verify package installation and plugin preferences on disposable Joomla
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/article-editor-access.php
+          php tests/article-editor-field.php
+          php tests/article-links.php
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE jtest'
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.3.0-beta6.zip"
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          curl -fLsS --retry 2 https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip -o ../joomla.zip
+          unzip -q ../joomla.zip
+          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$(openssl rand -hex 24)Az!" --admin-email=testing@example.org --db-type=mysqli --db-host=localhost --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
+          verify_plugin() {
+            test "$(mysql -uroot -proot jtest -Nse "SELECT enabled FROM qa_extensions WHERE element='bredcshortlinks' AND folder='content'")" = "$1"
+          }
+          php cli/joomla.php extension:install --path="$pkg"
+          verify_plugin 1
+          mysql -uroot -proot jtest -e "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
+          php cli/joomla.php extension:install --path="$pkg"
+          verify_plugin 0
+          mysql -uroot -proot jtest -e 'SELECT COUNT(*) FROM qa_bredcshortlinks_articles'
