@@ -2,7 +2,7 @@
 
 Create short URLs on your own Joomla domain. Members can manage their links from the frontend, while administrators can review and block links across the site.
 
-**[Download the Joomla installer for v0.3.0](https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.0/pkg_bredcshortlinks-0.3.0.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/latest) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
+**[Download the Joomla installer for v0.3.1](https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.1/pkg_bredcshortlinks-0.3.1.zip)** · [Release notes](https://github.com/bredcextensions/bredc_shortlinks/releases/latest) · [Report an issue](https://github.com/bredcextensions/bredc_shortlinks/issues)
 
 | Example | URL |
 | --- | --- |
@@ -13,15 +13,15 @@ If the guide moves, edit the destination in Joomla. The printed address and its 
 
 ## Quick start
 
-BREDC Shortlinks 0.3.0 supports Joomla 6 with MySQL or MariaDB. The component includes English and Norwegian Bokmål.
+BREDC Shortlinks 0.3.1 supports Joomla 6 with MySQL or MariaDB. The component includes English and Norwegian Bokmål.
 
-1. Upload the installer ZIP under **System → Install → Extensions**. Use the release asset named `pkg_bredcshortlinks-0.3.0.zip`.
+1. Upload the installer ZIP under **System → Install → Extensions**. Use the release asset named `pkg_bredcshortlinks-0.3.1.zip`.
 2. Under **Components → BREDC Shortlinks → Options → Permissions**, grant **Create** and **Edit Own** to a trusted group. Grant **Delete** separately if needed.
 3. Publish a public **Shortlink redirect** menu item with alias `link` and hide it from navigation. Publish **My Shortlinks** for the authorised group.
 4. Sign in on the frontend, create a link and test the copied URL in a private window.
 
 > [!IMPORTANT]
-> Limit creation to trusted users. Version 0.3.0 allows external destinations and does not yet include creation limits or full redirect-loop prevention.
+> Limit creation to trusted users. Version 0.3.1 allows external destinations and does not yet include creation limits or full redirect-loop prevention.
 
 ## Shortlinks in articles
 
@@ -96,12 +96,13 @@ The browser tests render local fixtures in English and Norwegian Bokmål. Before
 
 ### Build and verify
 
-Run `python3 package/build.py /tmp/pkg_bredcshortlinks-0.3.0.zip` with a new output path. Then run `python3 package/verify.py /tmp/pkg_bredcshortlinks-0.3.0.zip`. Only the 45 files in package/files.txt are distributed.
+Run `python3 package/build.py /tmp/pkg_bredcshortlinks-0.3.1.zip` with a new output path. Then run `python3 package/verify.py /tmp/pkg_bredcshortlinks-0.3.1.zip`. Only the 47 files in package/files.txt are distributed.
 
 The [package feed](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/package-updates.xml) and [standalone migration feed](https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml) deliver the same combined installer. Verify the public asset before advancing either feed. Keep existing releases immutable.
 
 ### Release history and roadmap
 
+- **0.3.1** displays BREDC Shortlinks for the component and BREDC Shortlinks Package for the package in Joomla.
 - **0.3.0** adds article integration, preview and undo, unavailable-link guidance and administrator update-site review.
 
 - **0.2.6** registers Joomla extension updates and adds verified GitHub release downloads.
