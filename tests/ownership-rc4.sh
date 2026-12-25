@@ -32,12 +32,35 @@ restore() {
   echo "PASS $origin $1 rollback"
 }
 origin="$2"
-for mode in dedicated disabled shared custom optout; do
+for mode in dedicated disabled shared custom optout conflict duplicate; do
   echo "Testing $origin $mode"
   sql "UPDATE qa_update_sites SET location='$feed/component.xml' WHERE location='$legacy'"
   id=$(sql "SELECT update_site_id FROM qa_update_sites WHERE location='$feed/component.xml'")
   expected=pkg_bredcshortlinks
   case "$mode" in
+    conflict|duplicate)
+      if [[ "$mode" == conflict ]]; then
+        sql "INSERT INTO qa_update_sites(name,type,location,enabled) VALUES('other site','extension','$feed/package.xml',1); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='com_content' AND type='component'"
+      else
+        sql "INSERT INTO qa_update_sites(name,type,location,enabled) VALUES('duplicate','extension','$feed/component.xml',1); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='com_bredcshortlinks' AND type='component'"
+      fi
+      signature() {
+        sql "SELECT s.update_site_id,s.location,s.enabled,x.extension_id FROM qa_update_sites s JOIN qa_update_sites_extensions x USING(update_site_id) WHERE s.location LIKE '$feed/%' ORDER BY 1,4"
+      }
+      before=$(signature)
+      php cli/joomla.php extension:install --path="$RUNNER_TEMP/rc4-web/pkg_bredcshortlinks-0.3.0.zip" >../refused.log 2>&1 || true
+      cat ../refused.log
+      test "$before" = "$(signature)"
+      if [[ "$origin" == standalone ]]; then
+        grep -q '0.2.6' administrator/components/com_bredcshortlinks/bredcshortlinks.xml
+        test ! -e administrator/manifests/packages/pkg_bredcshortlinks.xml
+      else
+        grep -q '0.3.0-RC3' administrator/components/com_bredcshortlinks/bredcshortlinks.xml
+        grep -q '0.3.0-RC3' administrator/manifests/packages/pkg_bredcshortlinks.xml
+      fi
+      echo "PASS $mode blocked without changing ownership or installed version"
+      restore "$mode"
+      continue ;;
     disabled) sql "UPDATE qa_update_sites SET enabled=0 WHERE update_site_id=$id"; expected=NULL ;;
     shared) sql "INSERT INTO qa_update_sites_extensions SELECT $id,extension_id FROM qa_extensions WHERE element='com_content' AND type='component'"; expected=com_bredcshortlinks ;;
     custom) sql "UPDATE qa_update_sites SET location='https://custom.invalid/feed' WHERE update_site_id=$id"; expected=com_bredcshortlinks ;;
@@ -65,6 +88,10 @@ for mode in dedicated disabled shared custom optout; do
     php "$GITHUB_WORKSPACE/tests/update-rc4.php" next
     grep -q '<version>0.3.1</version>' administrator/manifests/packages/pkg_bredcshortlinks.xml
     test "$(owners)" = pkg_bredcshortlinks
+    sql "UPDATE qa_update_sites SET enabled=0 WHERE location='$feed/package.xml'"
+    php cli/joomla.php extension:install --path="$RUNNER_TEMP/rc4-web/pkg_bredcshortlinks-0.3.1.zip"
+    test "$(owners)" = NULL
+    echo 'PASS package opt-out after migration'
     test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 17
   fi
   restore "$mode"
