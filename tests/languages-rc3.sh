@@ -61,3 +61,5 @@ for route in en/link nb/lenke; do
   grep -qi '^location: https://example.org/preserved' ../headers || { tail -10 ../site-log; head -c 250 ../body; exit 1; }
 done
 test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 21
+
+test ! -f "$RUNNER_TEMP/missing-nb"
