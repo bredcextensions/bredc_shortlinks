@@ -89,7 +89,12 @@ final class Policy
         }
         foreach ($limits as $i=>$n) {
             $where = $i ? 'created >= UTC_DATE()' : 'deleted=0';
-            if ($n && (int)$db->setQuery("SELECT COUNT(*) FROM #__bredcshortlinks_links WHERE owner_id=$owner AND $where")->loadResult() >= $n) return false;
+            if (!$n) continue;
+            if ($i) {
+                $db->setQuery('DELETE FROM #__bredcshortlinks_removed WHERE day_utc<UTC_DATE() LIMIT 500')->execute();
+                $n -= (int)$db->setQuery("SELECT amount FROM #__bredcshortlinks_removed WHERE owner_id=$owner AND day_utc=UTC_DATE()")->loadResult();
+            }
+            if ((int)$db->setQuery("SELECT COUNT(*) FROM #__bredcshortlinks_links WHERE owner_id=$owner AND $where")->loadResult() >= $n) return false;
         }
         return true;
     }

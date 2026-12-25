@@ -58,7 +58,16 @@ final class LinkStore
                 WHERE link_id IN ($ids) AND day_utc>UTC_DATE()-INTERVAL 30 DAY")->loadObjectList();
             $stats = [];
             foreach ($days as $day) $stats[$day->link_id][$day->age] = (int)$day->hits;
-            foreach ($items as $item) $item->days = ($stats[$item->id] ?? []) + array_fill(0,30,0);
+            $months = $this->db->setQuery("SELECT link_id,DATE_FORMAT(day_utc,'%Y-%m') period_key,
+                SUM(hits) total FROM #__bredcshortlinks_daily WHERE link_id IN ($ids)
+                AND day_utc>UTC_DATE()-INTERVAL ".max(30,min(3650,(int)Policy::option('history',365)))." DAY
+                GROUP BY link_id,DATE_FORMAT(day_utc,'%Y-%m') ORDER BY period_key DESC")->loadObjectList();
+            $monthly = [];
+            foreach ($months as $month) $monthly[$month->link_id][$month->period_key]=(int)$month->total;
+            foreach ($items as $item) {
+                $item->days = ($stats[$item->id] ?? []) + array_fill(0,30,0);
+                $item->months = $monthly[$item->id] ?? [];
+            }
         }
         return [$items, $count, $page, $pages];
     }
@@ -105,7 +114,7 @@ final class LinkStore
             'disable' => 'published = 0',
             'edit' => Policy::allowed($url) ? 'destination = ' . $this->db->quote($url) : null,
             // Retain the alias to prevent a previously shared address being reassigned.
-            'delete' => "deleted = 1, published = 0, destination = '', clicks = 0, title=NULL, description=NULL, starts_at=NULL, ends_at=NULL, last_click=NULL",
+            'delete' => "deleted = 1, published = 0, destination = '', clicks = 0, owner_id=0, title=NULL, description=NULL, starts_at=NULL, ends_at=NULL, last_click=NULL",
             default => null,
         };
         if ($set && $operation === 'edit') {
@@ -115,6 +124,26 @@ final class LinkStore
         }
         if (!$set || $id < 1) {
             return 'INVALID';
+        }
+        if ($operation === 'delete') {
+            $db=$this->db;
+            $db->transactionStart(true);
+            try {
+                $row=$db->setQuery('SELECT owner_id,created FROM '.self::TABLE.$where.' FOR UPDATE')->loadObject();
+                if ($row) {
+                    if (substr($row->created,0,10) === gmdate('Y-m-d')) {
+                        $db->setQuery('INSERT INTO #__bredcshortlinks_removed (owner_id,day_utc,amount) VALUES ('
+                            .(int)$row->owner_id.',UTC_DATE(),1) ON DUPLICATE KEY UPDATE amount=amount+1')->execute();
+                    }
+                    $db->setQuery("DELETE FROM #__bredcshortlinks_daily WHERE link_id=$id")->execute();
+                    $db->setQuery('UPDATE '.self::TABLE.' SET '.$set.$where)->execute();
+                }
+                $db->transactionCommit(true);
+                return $row ? 'UPDATED' : 'UNCHANGED';
+            } catch (\Throwable $error) {
+                $db->transactionRollback(true);
+                throw $error;
+            }
         }
         $this->db->setQuery('UPDATE ' . self::TABLE . ' SET ' . $set . $where)->execute();
         return $this->db->getAffectedRows() ? 'UPDATED' : 'UNCHANGED';

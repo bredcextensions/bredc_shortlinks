@@ -1,4 +1,4 @@
-name: Shortlinks RC11 release dry run
+name: Shortlinks beta package rehearsal
 on:
   push:
     branches: [testing]
@@ -19,7 +19,12 @@ jobs:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
-      - name: Verify combined ZIP and both proposed feeds without uploading
-        run: python3 package/release-dry-run.py
+      - name: Verify beta package without publishing or changing stable feeds
+        run: |
+          set -euo pipefail
+          sha256sum -c tests/beta040.sha256
+          python3 package/build.py "$RUNNER_TEMP/test.zip"
+          python3 package/verify.py "$RUNNER_TEMP/test.zip"
+          cmp "$RUNNER_TEMP/test.zip" dist/pkg_bredcshortlinks-0.4.0-beta1.zip
       - name: Confirm checkout remains unchanged
         run: test -z "$(git status --porcelain)"

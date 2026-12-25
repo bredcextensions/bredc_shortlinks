@@ -33,6 +33,9 @@ class com_bredcshortlinksInstallerScript
                 $db->setQuery("ALTER TABLE $table ADD COLUMN $name $sqlType NULL")->execute();
             }
         }
+        $db->setQuery('CREATE TABLE IF NOT EXISTS #__bredcshortlinks_removed (
+            owner_id INT UNSIGNED NOT NULL, day_utc DATE NOT NULL, amount INT UNSIGNED NOT NULL,
+            PRIMARY KEY(owner_id,day_utc), INDEX expired(day_utc)) ENGINE=InnoDB')->execute();
         $db->setQuery('CREATE TABLE IF NOT EXISTS #__bredcshortlinks_daily (
             link_id INT UNSIGNED NOT NULL, day_utc DATE NOT NULL, hits BIGINT UNSIGNED NOT NULL,
             PRIMARY KEY(link_id,day_utc), INDEX history(day_utc)) ENGINE=InnoDB')->execute();

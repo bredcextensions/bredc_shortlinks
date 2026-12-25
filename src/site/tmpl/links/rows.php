@@ -53,6 +53,10 @@
                     </div>
                     <?= $t('AVERAGE') ?> <?= round(array_sum($days)/30,2) ?><br>
                     <?= $t('LAST') ?> <?= $e(str_replace('T',' ',$policy::local($item->last_click))) ?: '—' ?>
+                    <?php if ($item->months) : ?>
+                        <div><?= $t('MONTHLY') ?> <?= round(array_sum($item->months)/count($item->months),2) ?></div>
+                        <?php foreach ($item->months as $month=>$hits) : ?><small><?= $e($month) ?> · <?= $hits ?></small><br><?php endforeach ?>
+                    <?php endif ?>
                     <p><?= $t('WHOLE') ?></p>
                     </div>
                 </details>

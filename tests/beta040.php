@@ -82,3 +82,17 @@ foreach (['scheduled'=>'starts_at=UTC_TIMESTAMP()+INTERVAL 2 DAY','expired'=>'st
     ensure($store->listing($owner,'Needle',1,'',['status'=>$state])[1]===1 && ($store->resolve($alias,true)!==null)===($state==='expiring'),$state);
 }
 ensure(Policy::local('2026-01-01 12:00:00')!=='','timezone');
+$db->setQuery("UPDATE #__bredcshortlinks_links SET published=1,blocked=0,ends_at=NULL WHERE id=$id")->execute();
+$article=(object)['title'=>'Fixture','alias'=>'fixture','introtext'=>'','fulltext'=>'','created'=>gmdate('Y-m-d H:i:s'),'modified'=>gmdate('Y-m-d H:i:s'),'images'=>'','urls'=>'','attribs'=>'','metadata'=>'','language'=>'*','metakey'=>'','metadesc'=>''];
+$db->insertObject('#__content',$article,'id');
+$aid=(int)$article->id;
+$service->save($aid,$owner,[],[],[$id]);
+$service->save($aid,$owner,[$url=>'']);
+ensure(count($service->linked($aid))===1,'attach and reuse at quota');
+$service->save($aid,$owner,[],[$id]);
+ensure(!$service->linked($aid),'detach');
+ensure($store->change($owner,$id,'delete','')==='UPDATED','delete');
+ensure($store->create($owner,$url,'new')==='INVALID','deletion preserves daily limit');
+$rules->set('quotas','');
+$service->save($aid,$owner,[$url=>''],[],[],'Suggested');
+ensure(array_values($service->linked($aid))[0]->title==='Suggested','article creation with suggested title');

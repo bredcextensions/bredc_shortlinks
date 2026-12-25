@@ -8,6 +8,8 @@ function inspectArticle(html, root, replace = null, fix = null) {
   const ignored = 'script,style,pre,code,textarea,noscript';
   const urls = new Set();
   const tags = new Set();
+  const occurrences = new Map();
+  const seen = key => occurrences.set(key,(occurrences.get(key) || 0)+1);
   const counts = new Map();
   let changed = 0;
   function visit(value) {
@@ -16,6 +18,7 @@ function inspectArticle(html, root, replace = null, fix = null) {
       const url = new URL(value, root);
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) return null;
       const destination = /^https?:\/\//i.test(value) ? value : url.href;
+      seen(destination);
       urls.add(destination);
       if (replace?.has(destination)) {
         counts.set(destination, (counts.get(destination) || 0) + 1);
@@ -41,6 +44,7 @@ function inspectArticle(html, root, replace = null, fix = null) {
           counts.set(token, (counts.get(token) || 0) + 1);
           return fix.dataset.linkedUrl;
         }
+        seen(id);
         tags.add(id);
         return token;
       }
@@ -50,16 +54,16 @@ function inspectArticle(html, root, replace = null, fix = null) {
     });
     if (node.data !== text) node.data = text;
   }
-  return { urls, tags, counts, changed, html: changed ? template.innerHTML : html };
+  return { urls, tags, occurrences, counts, changed, html: changed ? template.innerHTML : html };
 }
 
 function collect(container, html) {
-  const { urls, tags } = inspectArticle(html, container.dataset.root);
+  const { urls, tags, occurrences } = inspectArticle(html, container.dataset.root);
   const broken = new Set();
   const repairs = [];
   for (const row of container.querySelectorAll('[data-linked-url]')) {
     const { linkedUrl, route, id, state } = row.dataset;
-    row.querySelector('[data-uses]').textContent = [urls.has(route),tags.has(id)].filter(Boolean).length;
+    row.querySelector('[data-uses]').textContent = (occurrences.get(route)||0)+(occurrences.get(id)||0);
     const used = urls.has(route) || tags.has(id);
     if (used && state !== 'active') broken.add('#' + id);
     if (used && state === 'disabled' && row.dataset.blocked === '0') {
@@ -330,8 +334,11 @@ for (const picker of document.querySelectorAll('[data-picker]')) {
   }
   const choices = [...picker.querySelectorAll('[data-pick]')];
   picker.querySelector('[data-find]').addEventListener('input', event => {
-    for (const input of choices) input.parentElement.hidden =
-      !input.parentElement.textContent.toLowerCase().includes(event.target.value.trim().toLowerCase());
+    for (const input of choices) {
+      const match = input.parentElement.textContent.toLowerCase().includes(event.target.value.trim().toLowerCase());
+      input.parentElement.classList.toggle('d-block',match);
+      input.parentElement.hidden = !match;
+    }
   });
   picker.addEventListener('change', () => {
     const ids = choices.filter(input => input.checked).map(input => Number(input.value));
