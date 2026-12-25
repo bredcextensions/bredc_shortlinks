@@ -27,7 +27,13 @@ SELECT CONCAT(k,'qa'),k,slug,slug,'index.php?option=com_bredcshortlinks&view=go'
 FROM qa_extensions CROSS JOIN (SELECT 'en' k,504 n,'en-GB' lang,'link' slug UNION SELECT 'nb',506,'nb-NO','lenke') t WHERE element='com_bredcshortlinks' AND type='component';
 SQL
 php cli/joomla.php config:set sef=true sef_rewrite=false
-php -S 127.0.0.1:8201 >../site-log 2>&1 &
+cat > ../router.php <<'PHP'
+<?php
+$_SERVER["PHP_SELF"] = $_SERVER["SCRIPT_NAME"] = "/index.php";
+$_SERVER["SCRIPT_FILENAME"] = getcwd()."/index.php";
+require "index.php";
+PHP
+php -S 127.0.0.1:8201 ../router.php >../site-log 2>&1 &
 pid=$!
 trap 'kill "$pid"' EXIT
 for route in en/link nb/lenke; do
