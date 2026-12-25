@@ -18,7 +18,7 @@ with zipfile.ZipFile(archive) as z:
             sys.exit('Missing package member')
 root = ET.Element('updates')
 entry = ET.SubElement(root,'update')
-for key,value in dict(name='BREDC Shortlinks',element='pkg_bredcshortlinks',type='package',version=version).items():
+for key,value in dict(name='BREDC Shortlinks',element='pkg_bredcshortlinks',type='package',client='site',version=version).items():
     ET.SubElement(entry,key).text = value
 url = ET.SubElement(ET.SubElement(entry,'downloads'),'downloadurl',type='full',format='zip')
 url.text = f'https://github.com/bredcextensions/bredc_shortlinks/releases/download/v{version}/{archive.name}'

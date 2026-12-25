@@ -112,7 +112,9 @@ jobs:
             php "$GITHUB_WORKSPACE/tests/update9.php" off
             ! grep -q 'GET /shortlinks' ../requests || exit 1
             dbcheck "UPDATE qa_update_sites SET enabled=1 WHERE location='http://127.0.0.1:8199/shortlinks.xml'"
-            php "$GITHUB_WORKSPACE/tests/update9.php" on
+            cat ../feed/shortlinks.xml
+            dbcheck "SELECT extension_id,client_id,manifest_cache FROM qa_extensions WHERE element='pkg_bredcshortlinks'"
+            php "$GITHUB_WORKSPACE/tests/update9.php" on || { cat ../requests; dbcheck 'SELECT element,version FROM qa_updates'; exit 1; }
             cat ../requests
             grep -q 'GET /pkg_bredcshortlinks-0.3.0.zip HTTP/.* 200' ../requests
             kill "$server"
