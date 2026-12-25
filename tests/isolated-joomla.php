@@ -49,5 +49,13 @@ foreach (['nb-NO'=>'Finn nettadresser i artikkelen','en-GB'=>'Find article URLs'
     $language = new Language($locale);
     $language->load('plg_content_bredcshortlinks', JPATH_PLUGINS.'/content/bredcshortlinks', $locale, true, false);
     if ($language->_('PLG_CONTENT_BREDCSHORTLINKS_SCAN') !== $label) throw new RuntimeException($locale);
+    $labels = $locale === 'nb-NO'
+        ? ['Velg alle', 'Fjern alle valg', 'Slettet', 'Erstatt samsvarende nettadresser', 'Tilknyttede artikler']
+        : ['Select all', 'Deselect all', 'Deleted', 'Replace matching URLs', 'Linked articles'];
+    foreach (['ALL','CLEAR','DELETED','REPLACE'] as $n=>$key) {
+        if ($language->_('PLG_CONTENT_BREDCSHORTLINKS_'.$key) !== $labels[$n]) throw new RuntimeException($key);
+    }
+    $language->load('com_bredcshortlinks', JPATH_ADMINISTRATOR.'/components/com_bredcshortlinks', $locale, true, false);
+    if ($language->_('COM_BREDCSHORTLINKS_ARTICLES') !== $labels[4]) throw new RuntimeException('Usage label');
     echo "PASS installed language $locale\n";
 }

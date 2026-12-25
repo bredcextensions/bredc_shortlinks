@@ -113,6 +113,15 @@ function scan(container) {
   }).catch(() => { result.textContent = result.dataset.error; });
 }
 
+// Joomla can restore the selected tab without dispatching a button click.
+function scanRestoredForms() {
+  document.querySelectorAll('[data-bredc-editor]').forEach(container => {
+    if (container.getClientRects().length) scan(container);
+  });
+}
+if (document.readyState === 'complete') scanRestoredForms();
+else window.addEventListener('load', scanRestoredForms, { once: true });
+
 document.addEventListener('input', event => {
   if (!event.target.matches('[data-bredc-editor] [data-anchor]')) return;
   const field = event.target.closest('li').querySelector('[data-link-id]');
