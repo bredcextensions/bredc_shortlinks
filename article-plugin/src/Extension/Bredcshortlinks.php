@@ -26,6 +26,7 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
     public static function getSubscribedEvents(): array
     {
         return [
+            // Append the tab after other content plugins prepare their fieldsets.
             'onContentPrepareForm' => ['prepareForm', -100],
             'onContentBeforeSave' => 'beforeSave',
             'onContentAfterSave' => 'afterSave',
@@ -47,11 +48,6 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
     public function prepareForm(PrepareFormEvent $event): void
     {
         $form = $event->getForm();
-        $app = $this->getApplication();
-        if ($app->isClient('administrator') && $app->getInput()->getCmd('option') === 'com_content'
-            && $app->getInput()->getCmd('view') === 'article' && $app->getIdentity()->authorise('core.admin')) {
-            $app->enqueueMessage('Shortlinks beta form: ' . htmlspecialchars($form->getName()) . ($this->allowed($form->getName()) ? ' eligible' : ' skipped'), 'info');
-        }
         if ($this->allowed($form->getName())) {
             $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
             if (!$form->loadFile(JPATH_PLUGINS . '/content/bredcshortlinks/forms/article.xml', false)) {
