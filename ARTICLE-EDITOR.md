@@ -1,8 +1,8 @@
-# Article editor beta 7
+# Article editor beta 8
 
 For an isolated Joomla 6 test site with MySQL or MariaDB using the standard article editor layout.
 
-1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta7.zip) (component 0.3.0-beta7 and plugin 0.3.0-beta7) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
+1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta8.zip) (component 0.3.0-beta8 and plugin 0.3.0-beta8) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
 2. Use an account with article authoring rights and Create in BREDC Shortlinks. Open a new article from the administrator or a frontend article submission menu.
 3. Open **Shortlinks**. Select the article checkbox for a link to the article itself, or add up to 20 HTTP(S) destinations with optional aliases. Both options can be used together. Save the article.
 4. In the saved article use **Insert into article** at the current editor selection, or use **Copy tag** and paste a tag such as `{bredcshortlinks id 10}` into ordinary article text. Save again. The number identifies the link, not the article.
@@ -38,12 +38,18 @@ Save once to obtain link IDs. In the editor, position the cursor, return to Shor
 
 Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. Run `python3 package/prepare-feed.py dist/pkg_bredcshortlinks-X.Y.Z.zip` on a future stable package to print candidate XML. It refuses prereleases. No package feed is registered or published. Review the release asset, Joomla compatibility range, package ownership and existing component feed before enabling distribution.
 
-## Replace links and check article usage
+## Preview, apply and undo
 
-1. Use **Select all** or **Deselect all** in the detected list and adjust individual boxes. Save up to 20 destinations per batch including manually added rows.
-2. Reopen Shortlinks. On a saved active link choose **Replace matching URLs**. This replaces matching anchor destinations and plain-text absolute URLs in the editor with the direct short URL. It keeps anchor text, nested formatting and attributes. Code and preformatted blocks are skipped. HTML serialization may normalize formatting or entities.
-3. Review the Content tab. Save to commit or cancel to discard unsaved changes. Direct URLs do not automatically disappear if the link later stops working.
-4. Inspect **Unavailable shortlink references** for affected IDs. Inactive and deleted associations are labelled separately. Remove obsolete tags and direct URLs manually before unlinking. Unknown IDs are reported for tags. Direct URL detection is limited to associated routes and does not check external websites.
-5. In Components → BREDC Shortlinks, expand **Linked articles** to open associated articles you can edit. Trashed articles are excluded. This counts saved associations, including unused ones, and does not search other articles for pasted direct URLs.
+1. **Select all** and **Deselect all** act on detected destinations. Save up to 20 URLs including manual rows. Verify relative addresses against the displayed site root.
+2. Use **Preview replacement** for one saved link. For a batch check **Select for replacement** on each link and choose **Preview selected**. Links marked for unlinking are excluded.
+3. Review the URL pairs and match counts. Cancel leaves the article unchanged. Apply replaces matching anchor destinations and plain-text absolute URLs in one pass. Formatting is retained but editors may normalize markup.
+4. Review Content. Return to Shortlinks to **Undo last replacement** before saving. One undo point is kept in this form only. Later edits block undo. Changes to the selection or article invalidate an open preview.
+5. Direct URLs survive unlinking. Remove old references manually. Warnings cover missing tags and associated inactive or deleted routes.
 
-The testing workflow covers fresh installation, migration from standalone 0.2.6 and upgrade from the beta 6 package. No stable package feed is active.
+## Administrator article usage
+
+Choose **Linked to articles** or **No linked articles** and search. Article usage counts saved associations excluding Trash. Expand for editable article links. The delete dialog warns of affected articles. URLs pasted without an association are outside this count.
+
+## Package migration
+
+The testing workflow verifies fresh installation, standalone 0.2.6 and beta 7 upgrades, and a beta 7 snapshot rollback. See [migration notes](package/MIGRATION.md). The component feed remains active.
