@@ -31,7 +31,7 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-beta7.4'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-beta8.1'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
         $html = '<div data-bredc-editor data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
@@ -43,7 +43,16 @@ final class LinkedField extends FormField
         if (!$links) {
             return $html . $label('EMPTY') . '</div>';
         }
-        $html .= '<ul class="list-unstyled">';
+        $html .= '<div data-plan data-stale="' . $label('STALE') . '" data-error="' . $label('SCAN_ERROR')
+            . '" data-empty="' . $label('NO_MATCH') . '" data-restored="' . $label('RESTORED') . '">'
+            . '<div class="d-flex flex-wrap gap-2 mb-2">'
+            . '<button type="button" class="btn btn-sm btn-secondary" data-preview>' . $label('BULK') . '</button>'
+            . '<button type="button" class="btn btn-sm btn-secondary" data-undo hidden>' . $label('UNDO') . '</button></div>'
+            . '<section class="border rounded p-2 mb-3 text-break" hidden data-review>'
+            . '<strong>' . $label('REVIEW') . '</strong><ul data-changes></ul>'
+            . '<button type="button" class="btn btn-sm btn-primary me-2" data-apply>' . $label('APPLY') . '</button>'
+            . '<button type="button" class="btn btn-sm btn-secondary" data-cancel>' . $label('CANCEL') . '</button></section>'
+            . '<div role="status" data-feedback></div></div><ul class="list-unstyled">';
         foreach ($links as $link) {
             $short = ArticleLinks::shortUrl(Factory::getApplication(), $link->alias);
             $active = empty($link->deleted) && $link->published && !$link->blocked;
@@ -63,6 +72,7 @@ final class LinkedField extends FormField
             }
             $html .= '<div class="d-flex flex-wrap align-items-center gap-2 mt-1">';
             if ($active) {
+                $html .= '<label><input type="checkbox" data-choose> ' . $label('CHOOSE') . '</label>';
                 foreach (['COPY', 'INSERT', 'INSERT_URL', 'REPLACE'] as $action) {
                     $html .= '<button type="button" class="btn btn-sm btn-secondary" data-tag-action="' . $action
                         . '" data-success="' . $label($action . '_OK') . '" data-failure="' . $label('MANUAL')

@@ -1,0 +1,116 @@
+name: Shortlinks beta 8 package migrations
+on:
+  push:
+    branches: [testing]
+    paths:
+      - 'tests/isolated-beta8.php'
+      - 'dist/pkg_bredcshortlinks-0.3.0-beta8.zip'
+      - '.github/workflows/shortlinks-beta8.yml'
+permissions:
+  contents: read
+jobs:
+  install:
+    strategy:
+      fail-fast: false
+      matrix:
+        origin: [fresh, standalone, beta7]
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: mysqli, mbstring, intl, zip, gd, sqlite3
+          coverage: none
+      - name: Verify package installation and plugin preferences on disposable Joomla
+        shell: bash
+        run: |
+          set -euo pipefail
+          php tests/article-editor-access.php
+          php tests/article-editor-field.php
+          php tests/article-links.php
+          sudo systemctl start mysql
+          mysql -uroot -proot -e 'CREATE DATABASE jtest'
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.3.0-beta8.zip"
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          curl -fLsS --retry 2 https://github.com/joomla/joomla-cms/releases/download/6.2.2/Joomla_6.2.2-Stable-Full_Package.zip -o ../joomla.zip
+          unzip -q ../joomla.zip
+          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$(openssl rand -hex 24)Az!" --admin-email=testing@example.org --db-type=mysqli --db-host=localhost --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
+          verify_plugin() {
+            test "$(mysql -uroot -proot jtest -Nse "SELECT enabled FROM qa_extensions WHERE element='bredcshortlinks' AND folder='content'")" = "$1"
+          }
+          origin="${{ matrix.origin }}"
+          if [[ "$origin" != fresh ]]; then
+            prior=com_bredcshortlinks-0.2.6.zip
+            if [[ "$origin" == beta7 ]]; then prior=pkg_bredcshortlinks-0.3.0-beta7.zip; fi
+            php cli/joomla.php extension:install --path="$GITHUB_WORKSPACE/dist/$prior"
+            mysql -uroot -proot jtest -e "INSERT INTO qa_bredcshortlinks_links (id,owner_id,alias,destination,created,clicks) VALUES (505,1,'migration-test','https://example.org/preserved',NOW(),17)"
+            if [[ "$origin" == beta7 ]]; then
+              mysql -uroot -proot jtest -e 'INSERT INTO qa_bredcshortlinks_articles VALUES(9900,505)'
+            fi
+          fi
+          if [[ "$origin" == beta7 ]]; then
+            cp -a . ../before8
+            mysqldump -uroot -proot --no-tablespaces jtest > ../before8.sql
+          fi
+          php cli/joomla.php extension:install --path="$pkg"
+          verify_plugin 1
+          dbcheck() { mysql -uroot -proot jtest -Nse "$1"; }
+          test "$(dbcheck "SELECT COUNT(*) FROM qa_extensions e JOIN qa_extensions p ON p.extension_id=e.package_id WHERE p.element='pkg_bredcshortlinks' AND e.element IN ('com_bredcshortlinks','bredcshortlinks')")" = 2
+          if [[ "$origin" != fresh ]]; then
+            test "$(dbcheck "SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505 AND alias='migration-test' AND destination='https://example.org/preserved'")" = 17
+          fi
+          if [[ "$origin" == beta7 ]]; then
+            test "$(dbcheck 'SELECT link_id FROM qa_bredcshortlinks_articles WHERE article_id=9900')" = 505
+          fi
+          mysql -uroot -proot jtest <<'SQL'
+          INSERT INTO qa_users (id,name,username,email,registerDate,params) VALUES
+          (901,'Test author','fixtureauthor','author@example.org',NOW(),'{}'),
+          (902,'Test member','fixturemember','member@example.org',NOW(),'{}');
+          INSERT INTO qa_user_usergroup_map (user_id,group_id) VALUES (901,3),(902,2);
+          UPDATE qa_assets SET rules='{"core.create":{"3":1}}' WHERE name='com_bredcshortlinks';
+          INSERT INTO qa_content (id,title,alias,introtext,`fulltext`,created,modified,images,urls,attribs,metakey,metadesc,metadata,created_by,language)
+          VALUES (9001,'Test','test','','',NOW(),NOW(),'{}','{}','{}','','','{}',901,'*');
+          SQL
+          test_file="$GITHUB_WORKSPACE/tests/isolated-beta8.php"
+          php "$test_file" roles
+          php "$test_file" write 901 &
+          a=$!
+          php "$test_file" write 902 &
+          b=$!
+          wait "$a"
+          wait "$b"
+          test "$(mysql -uroot -proot jtest -Nse 'SELECT COUNT(*) FROM qa_bredcshortlinks_articles WHERE article_id=9001')" = 1
+          test "$(mysql -uroot -proot jtest -Nse 'SELECT COUNT(*) FROM qa_bredcshortlinks_links WHERE id<>505')" = 1
+          mysql -uroot -proot jtest -e "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
+          php cli/joomla.php extension:install --path="$pkg"
+          verify_plugin 0
+          mysql -uroot -proot jtest -e 'SELECT COUNT(*) FROM qa_bredcshortlinks_articles'
+          if [[ "$origin" == beta7 ]]; then
+            python "$GITHUB_WORKSPACE/package/stage-package-feed.py" "$pkg" "$RUNNER_TEMP/stage.zip" https://updates.invalid/shortlinks.xml
+            php cli/joomla.php extension:install --path="$RUNNER_TEMP/stage.zip"
+            site_count() {
+              dbcheck "SELECT COUNT(*) FROM qa_update_sites_extensions x JOIN qa_extensions e ON x.extension_id=e.extension_id JOIN qa_update_sites s ON x.update_site_id=s.update_site_id WHERE e.element='$1' AND s.enabled=1"
+            }
+            test "$(site_count pkg_bredcshortlinks)" = 1
+            test "$(site_count com_bredcshortlinks)" = 0
+            verify_plugin 0
+            cd "$RUNNER_TEMP"
+            mv site after8
+            mv before8 site
+            mysql -uroot -proot jtest < before8.sql
+            cd site
+            verify_plugin 1
+            test "$(site_count pkg_bredcshortlinks)" = 0
+            test "$(site_count com_bredcshortlinks)" = 1
+            test "$(dbcheck "SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505")" = 17
+            test "$(dbcheck "SELECT link_id FROM qa_bredcshortlinks_articles WHERE article_id=9900")" = 505
+            grep -q '0.3.0-beta7' administrator/manifests/packages/pkg_bredcshortlinks.xml
+            php cli/joomla.php extension:list | grep -i bredc
+            php cli/joomla.php extension:install --path="$pkg"
+            grep -q '0.3.0-beta8' administrator/manifests/packages/pkg_bredcshortlinks.xml
+          fi

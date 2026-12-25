@@ -8,6 +8,7 @@ function inspectArticle(html, root, replace = null) {
   const ignored = 'script,style,pre,code,textarea,noscript';
   const urls = new Set();
   const tags = new Set();
+  const counts = new Map();
   let changed = 0;
   function visit(value) {
     if (!value || /^#/.test(value) || /[\s{}\\]/.test(value)) return null;
@@ -16,9 +17,10 @@ function inspectArticle(html, root, replace = null) {
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) return null;
       const destination = /^https?:\/\//i.test(value) ? value : url.href;
       urls.add(destination);
-      if (replace && destination === replace.linkedUrl) {
+      if (replace?.has(destination)) {
+        counts.set(destination, (counts.get(destination) || 0) + 1);
         changed++;
-        return replace.route;
+        return replace.get(destination);
       }
     } catch { /* Leave invalid destinations unchanged. */ }
     return null;
@@ -43,7 +45,7 @@ function inspectArticle(html, root, replace = null) {
     });
     if (node.data !== text) node.data = text;
   }
-  return { urls, tags, changed, html: changed ? template.innerHTML : html };
+  return { urls, tags, counts, changed, html: changed ? template.innerHTML : html };
 }
 
 function collect(container, html) {
@@ -136,9 +138,99 @@ document.addEventListener('click', event => {
   if (container) scan(container);
 });
 
-document.addEventListener('click', async (event) => {
-  const button = event.target.closest('[data-bredc-editor] button[data-tag-action]');
+// One preview and one undo point per form, held only for this edit session.
+const plans = new WeakMap();
+const undos = new WeakMap();
+
+function showContent(area, editor) {
+  const panel = area.closest('joomla-tab-element,[role="tabpanel"]');
+  const tab = panel && Array.from(document.querySelectorAll('[aria-controls]'))
+    .find(el => el.getAttribute('aria-controls') === panel.id && el.getClientRects().length);
+  if (tab && tab.getAttribute('aria-expanded') !== 'true') tab.click();
+  editor.focus?.();
+}
+
+function selection(container, single) {
+  const rows = single ? [single] : Array.from(container.querySelectorAll('[data-choose]:checked'), el => el.closest('li'));
+  return rows.filter(row => row.dataset.state === 'active' && !row.querySelector('[name$="[]"]')?.checked);
+}
+
+async function reviewAction(container, button) {
+  const review = container.querySelector('[data-review]');
+  const feedback = container.querySelector('[data-feedback]');
+  const undo = container.querySelector('[data-undo]');
+  const area = button.form.querySelector('textarea[name="jform[articletext]"]');
+  const close = () => {
+    plans.delete(container);
+    review.hidden = true;
+  };
+  feedback.textContent = '';
+  if (button.hasAttribute('data-cancel')) return close();
+  const { JoomlaEditor } = await import('editor-api');
+  const editor = JoomlaEditor.get(area.id);
+  const current = editor.getValue();
+  if (button.hasAttribute('data-undo')) {
+    const last = undos.get(container);
+    close();
+    if (!last || current !== last.after) {
+      feedback.textContent = container.dataset.stale;
+      return;
+    }
+    editor.setValue(last.before);
+    undo.hidden = true;
+    undos.delete(container);
+    feedback.textContent = container.dataset.restored;
+  } else if (button.hasAttribute('data-apply')) {
+    const plan = plans.get(container);
+    close();
+    if (!plan || current !== plan.before ||
+        selection(container, plan.single).map(row => row.dataset.id).join() !== plan.ids) {
+      feedback.textContent = container.dataset.stale;
+      return;
+    }
+    editor.setValue(plan.after);
+    undos.set(container, { before: current, after: editor.getValue() });
+    undo.hidden = false;
+  } else {
+    close();
+    const single = button.closest('li');
+    const rows = selection(container, single);
+    const replacements = new Map(rows.map(row => [row.dataset.linkedUrl, row.dataset.route]));
+    const result = inspectArticle(current, container.dataset.root, replacements);
+    if (!result.changed) {
+      feedback.textContent = container.dataset.noMatch;
+      return;
+    }
+    const list = review.querySelector('[data-changes]');
+    list.replaceChildren();
+    for (const [destination, route] of replacements) {
+      const item = document.createElement('li');
+      item.textContent = destination + ' → ' + route + ' (×' + (result.counts.get(destination) || 0) + ')';
+      list.append(item);
+    }
+    plans.set(container, { single, ids: rows.map(row => row.dataset.id).join(), before: current, after: result.html });
+    review.hidden = false;
+    review.scrollIntoView({block: 'nearest'});
+    review.querySelector('[data-apply]').focus();
+    return;
+  }
+  scan(container);
+  showContent(area, editor);
+}
+
+document.addEventListener('click', async event => {
+  const button = event.target.closest('[data-bredc-editor] button');
   if (!button) return;
+  const container = button.closest('[data-bredc-editor]');
+  if (button.matches('[data-preview],[data-apply],[data-cancel],[data-undo],[data-tag-action="REPLACE"]')) {
+    try {
+      await reviewAction(container, button);
+    } catch {
+      container.querySelector('[data-feedback]').textContent = container.querySelector('[data-found]').dataset.error;
+    }
+    return;
+  }
+  if (!button.dataset.tagAction) return;
   const row = button.closest('li');
   const field = row.querySelector('input[readonly]');
   const status = row.querySelector('[role="status"]');
@@ -146,29 +238,12 @@ document.addEventListener('click', async (event) => {
     if (button.dataset.tagAction === 'COPY') {
       await navigator.clipboard.writeText(field.value);
     } else {
-      const textarea = button.form.querySelector('textarea[name="jform[articletext]"]');
-      const id = textarea?.id || 'jform_articletext';
+      const area = button.form.querySelector('textarea[name="jform[articletext]"]');
       const { JoomlaEditor } = await import('editor-api');
-      const editor = JoomlaEditor.get(id);
-      if (!editor) throw new Error('Editor unavailable');
-      const panel = textarea?.closest('joomla-tab-element,[role="tabpanel"]');
-      const tab = panel && Array.from(document.querySelectorAll('[aria-controls]'))
-        .find((el) => el.getAttribute('aria-controls') === panel.id && el.getClientRects().length);
-      if (button.dataset.tagAction === 'REPLACE') {
-        const container = row.closest('[data-bredc-editor]');
-        const result = inspectArticle(editor.getValue(), container.dataset.root, row.dataset);
-        if (!result.changed) {
-          status.textContent = container.dataset.noMatch;
-          return;
-        }
-        editor.setValue(result.html);
-        scan(container);
-      } else {
-        const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
-        editor.replaceSelection(textarea.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
-      }
-      if (tab && tab.getAttribute('aria-expanded') !== 'true') tab.click();
-      editor.focus?.();
+      const editor = JoomlaEditor.get(area.id);
+      const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
+      editor.replaceSelection(area.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
+      showContent(area, editor);
     }
     status.textContent = button.dataset.success;
   } catch {

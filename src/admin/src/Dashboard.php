@@ -56,16 +56,23 @@ trait Dashboard
         $canEdit = $admin || $user->authorise('core.edit.own', self::COMPONENT);
         $canDelete = $admin || $user->authorise('core.delete', self::COMPONENT);
         $search = trim($this->input->getString('q', ''));
-        [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1));
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $hasUsage = $admin && in_array($db->replacePrefix('#__bredcshortlinks_articles'), $db->getTableList(), true);
+        $filter = $hasUsage ? $this->input->getCmd('bsl_usage', '') : '';
+        if (!in_array($filter, ['used', 'unused'], true)) {
+            $filter = '';
+        }
+        [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1), $filter);
         // Fetch the current page's article associations in one query, only in administrator.
         $usage = [];
-        if ($admin && $items && \Joomla\CMS\Plugin\PluginHelper::isEnabled('content', 'bredcshortlinks')) {
+        $usageCounts = [];
+        if ($hasUsage && $items) {
             $ids = implode(',', array_map('intval', array_column($items, 'id')));
-            $db = Factory::getContainer()->get(DatabaseInterface::class);
             $articles = $db->setQuery('SELECT a.link_id,c.id,c.title FROM #__bredcshortlinks_articles a
                 JOIN #__content c ON c.id=a.article_id WHERE c.state<>-2 AND a.link_id IN (' . $ids . ')
                 ORDER BY c.title,c.id')->loadObjectList();
             foreach ($articles as $article) {
+                $usageCounts[$article->link_id] = ($usageCounts[$article->link_id] ?? 0) + 1;
                 if ($user->authorise('core.edit', 'com_content.article.' . $article->id)) {
                     $usage[$article->link_id][] = $article;
                 }
@@ -74,7 +81,7 @@ trait Dashboard
         $base = $this->baseUrl();
         $action = Uri::base() . $base;
         $wa = $this->app->getDocument()->getWebAssetManager();
-        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=024');
+        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=08');
         $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
         $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=022', [],
             ['defer' => true], ['bredc.qr']);
@@ -101,6 +108,9 @@ trait Dashboard
             $message = $this->store()->change($owner, $post->getInt('id'), $operation, $url);
         }
         $params = $operation === 'create' ? '' : '&p=' . $post->getInt('p', 1) . '&q=' . rawurlencode($post->getString('q', ''));
+        if ($owner === null) {
+            $params .= '&bsl_usage=' . rawurlencode($post->getCmd('bsl_usage', ''));
+        }
         $this->setRedirect(Route::_($this->baseUrl() . $params, false), Text::_('COM_BREDCSHORTLINKS_' . $message),
             in_array($message, ['UPDATED', 'SAVED'], true) ? 'message' : 'warning');
     }
