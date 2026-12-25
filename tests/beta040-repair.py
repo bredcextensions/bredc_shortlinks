@@ -58,5 +58,27 @@ with sync_playwright() as pw:
         press("Undo")
         assert area.input_value()=="later edit"
         print("PASS preview, cancel, stale apply, repair, undo and stale undo",width)
+        p.evaluate('''() => {
+          const row = document.querySelector('[data-id]');
+          row.dataset.state = 'active';
+          const field = document.createElement('input');
+          field.dataset.linkId = '26';
+          field.dataset.shortUrl = row.dataset.route;
+          row.append(field);
+          for (const type of ['tinymce','codemirror']) {
+            let value = '';
+            const editor = {getValue:()=>'',getType:()=>type,replaceSelection:v=>{value=v;}};
+            const point = {source:'',restore:()=>true};
+            if (!insertLink(editor,point,field,'Fjord & fjell',false)) throw Error('Insertion failed');
+            const node = document.createElement('div');
+            node.innerHTML=value;
+            if (node.innerHTML !== '{bredcshortlinks id 26 text="Fjord &amp; fjell"}') throw Error(node.innerHTML);
+            if (insertLink(editor,{...point, source:'old'},field,'x',false)) throw Error('stale');
+            if (!insertLink(editor,point,field,'Visit Ålesund',true)) throw Error('URL');
+            node.innerHTML=value;
+            if (node.querySelector('a').textContent !== 'Visit Ålesund') throw Error('selection');
+          }
+        }''')
+        print('PASS label serialisation and stale selection',width)
         p.close()
     browser.close()

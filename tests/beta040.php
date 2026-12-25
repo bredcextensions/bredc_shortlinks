@@ -96,3 +96,6 @@ ensure($store->create($owner,$url,'new')==='INVALID','deletion preserves daily l
 $rules->set('quotas','');
 $service->save($aid,$owner,[$url=>''],[],[],'Suggested');
 ensure(array_values($service->linked($aid))[0]->title==='Suggested','article creation with suggested title');
+$tags = '{bredcshortlinks id '.$id.' text="Fjord &amp; fjell"}';
+ensure(ArticleLinks::render($tags,[$id=>$link],fn($alias)=>'https://example.org/link/'.$alias)
+    === '<a href="https://example.org/link/'.$alias.'">Fjord &amp; fjell</a>', 'one level of escaping on public labels');

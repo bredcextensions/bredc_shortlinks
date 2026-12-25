@@ -408,7 +408,12 @@ function insertLink(editor, point, field, label, urlMode) {
     if (!urlMode && escaped.length > 240) return false;
     value = urlMode ? anchor.href : '{bredcshortlinks id ' + field.dataset.linkId
       + (label ? ' text="' + escaped + '"' : '') + '}';
-    if (tiny) {
+    // TinyMCE serialises text into HTML on save. Escape once at the boundary.
+    if (tiny && !urlMode) {
+      value = value.replaceAll('&quot;', '&amp;quot;')
+        .replaceAll('&#123;', '&amp;#123;').replaceAll('&#125;', '&amp;#125;');
+    }
+    if (tiny && urlMode) {
       const span = document.createElement('span');
       span.textContent = value;
       value = span.innerHTML;
