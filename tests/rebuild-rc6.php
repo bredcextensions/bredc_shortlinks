@@ -65,16 +65,16 @@ $signature=static function () use ($db) {
         ORDER BY s.location,x.extension_id")->loadRowList();
 };
 $baseline=$signature();
+$originalId=(int)$find()->id;
 $db->transactionStart();
 try {
     $guard->run();
-    throw new RuntimeException('Nested transaction accepted');
-} catch (RuntimeException $error) {
-    if ($error->getMessage() !== 'A dedicated Joomla connection is required.') throw $error;
+    if ((int)$find()->id===$originalId || $signature()!==$baseline) throw new RuntimeException('Nested rebuild did not execute');
 } finally {
     $db->transactionRollback();
 }
-echo "PASS existing transaction refused\n";
+if ((int)$find()->id!==$originalId || $signature()!==$baseline) throw new RuntimeException('Outer rollback failed');
+echo "PASS caller transaction retained\n";
 foreach ([1,2] as $pass) {
     $guard->run();
     if ($signature()!==$baseline || $find()->enabled) throw new RuntimeException('State changed after rebuild');
