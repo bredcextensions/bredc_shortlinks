@@ -12,7 +12,7 @@ use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
 
 if (PHP_SAPI !== 'cli' || !getenv('RUNNER_TEMP') || getcwd() !== getenv('RUNNER_TEMP') . '/site') exit(1);
 define('_JEXEC', 1);
-define('JPATH_BASE', getcwd());
+define('JPATH_BASE', getcwd() . ($argv[1]==='admin' ? '/administrator' : ''));
 require JPATH_BASE . '/includes/defines.php';
 require JPATH_BASE . '/includes/framework.php';
 $container = Factory::getContainer();
@@ -21,7 +21,7 @@ foreach (['session','session.web',Joomla\Session\SessionInterface::class,
     $container->alias($alias, $argv[1]==='admin' ? 'session.web.administrator' : 'session.web.site');
 }
 $_SERVER['HTTP_HOST'] = 'localhost';
-$_SERVER['REQUEST_URI'] = '/';
+$_SERVER['REQUEST_URI'] = $argv[1]==='admin' ? '/demo/administrator/' : '/demo/';
 $app = Factory::$application = $container->get($argv[1]==='admin' ? \Joomla\CMS\Application\AdministratorApplication::class : SiteApplication::class);
 $app->createExtensionNamespaceMap();
 $db = $container->get(DatabaseInterface::class);
