@@ -1,0 +1,50 @@
+<?php
+// SPDX-License-Identifier: GPL-2.0-or-later
+// CLI only, from a disposable Joomla root created by shortlinks-beta6.yml.
+use Joomla\CMS\Factory;
+use Joomla\CMS\Application\SiteApplication;
+use Joomla\CMS\Event\Model\PrepareFormEvent;
+use Joomla\CMS\Form\Form;
+use Joomla\CMS\Language\Language;
+use Joomla\CMS\User\UserFactoryInterface;
+use Joomla\Database\DatabaseInterface;
+use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
+
+if (PHP_SAPI !== 'cli' || !getenv('RUNNER_TEMP') || getcwd() !== getenv('RUNNER_TEMP') . '/site') exit(1);
+define('_JEXEC', 1);
+define('JPATH_BASE', getcwd());
+require JPATH_BASE . '/includes/defines.php';
+require JPATH_BASE . '/includes/framework.php';
+$container = Factory::getContainer();
+foreach (['session','session.web',Joomla\Session\SessionInterface::class,
+    Joomla\Session\Session::class,Joomla\CMS\Session\Session::class] as $alias) {
+    $container->alias($alias, 'session.web.site');
+}
+$_SERVER['HTTP_HOST'] = 'localhost';
+$_SERVER['REQUEST_URI'] = '/';
+$app = Factory::$application = $container->get(SiteApplication::class);
+$app->createExtensionNamespaceMap();
+$db = $container->get(DatabaseInterface::class);
+if ($db->getPrefix() !== 'qa_') throw new RuntimeException('Wrong test database');
+
+$app->loadIdentity($container->get(UserFactoryInterface::class)->loadUserById(
+    (int)$db->setQuery("SELECT id FROM #__users WHERE username='testoperator'")->loadResult()
+));
+$eid=(int)$db->setQuery("SELECT extension_id FROM #__extensions WHERE element='pkg_bredcshortlinks'")->loadResult();
+if (!$eid) throw new RuntimeException('Missing package');
+$model=$app->bootComponent('com_installer')->getMVCFactory()->createModel('Update','Administrator',['ignore_request'=>true]);
+$min=$argv[1]==='stable' ? 4 : 3;
+$model->findUpdates($eid, 0, $min);
+$updates=$db->setQuery("SELECT update_id FROM #__updates WHERE extension_id=$eid AND version='0.3.0-RC1'")->loadColumn();
+if ($argv[1]!=='rc') {
+    if ($updates) throw new RuntimeException('Opt-out ignored');
+    echo "PASS no RC offered for $argv[1]\n";
+    exit;
+}
+if (count($updates)!==1) throw new RuntimeException("Expected one candidate");
+$model->update($updates,$min);
+if (!$model->getState("result")) {
+    print_r($app->getMessageQueue());
+    throw new RuntimeException('Staged update failed');
+}
+echo "PASS Joomla package update\n";
