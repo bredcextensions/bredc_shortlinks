@@ -29,7 +29,7 @@ component='packages/'+manifest.find("files/file[@type='component']").text
 child=read(io.BytesIO(files[component]))
 xml=ET.fromstring(child['bredcshortlinks.xml'])
 if xml.findtext('name')!='com_bredcshortlinks': sys.exit('Unexpected component')
-xml.remove(xml.find('updateservers'))
+xml.find('updateservers').clear()
 child['bredcshortlinks.xml']=ET.tostring(xml,encoding='utf-8',xml_declaration=True)
 files[component]=repack(child)
 ET.SubElement(ET.SubElement(manifest,'updateservers'),'server',type='extension',priority='1',name='BREDC Shortlinks Package').text=endpoint

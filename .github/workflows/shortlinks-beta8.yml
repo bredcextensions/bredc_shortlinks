@@ -4,6 +4,7 @@ on:
     branches: [testing]
     paths:
       - 'tests/isolated-beta8.php'
+      - 'package/stage-package-feed.py'
       - 'dist/pkg_bredcshortlinks-0.3.0-beta8.zip'
       - '.github/workflows/shortlinks-beta8.yml'
 permissions:
@@ -96,6 +97,7 @@ jobs:
             site_count() {
               dbcheck "SELECT COUNT(*) FROM qa_update_sites_extensions x JOIN qa_extensions e ON x.extension_id=e.extension_id JOIN qa_update_sites s ON x.update_site_id=s.update_site_id WHERE e.element='$1' AND s.enabled=1"
             }
+            echo "staged package=$(site_count pkg_bredcshortlinks) component=$(site_count com_bredcshortlinks)"
             test "$(site_count pkg_bredcshortlinks)" = 1
             test "$(site_count com_bredcshortlinks)" = 0
             verify_plugin 0
