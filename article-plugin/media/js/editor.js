@@ -10,7 +10,7 @@ function inspectArticle(html, root, replace = null) {
   const tags = new Set();
   let changed = 0;
   function visit(value) {
-    if (!value || /^[#?]/.test(value) || /[\s{}\\]/.test(value)) return null;
+    if (!value || /^#/.test(value) || /[\s{}\\]/.test(value)) return null;
     try {
       const url = new URL(value, root);
       if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password || url.href.length > 2048) return null;
