@@ -75,10 +75,10 @@ final class Policy
     }
 
     // Called after locking the owner. The smallest positive matching limit wins.
-    public static function capacity($db, int $owner): bool
+    public static function capacity($db, int $owner, ?array $ownerGroups = null): bool
     {
         $limits = [0,0];
-        $groups = Factory::getApplication()->getIdentity()->getAuthorisedGroups();
+        $groups = $ownerGroups ?? Factory::getApplication()->getIdentity()->getAuthorisedGroups();
         foreach (self::words('quotas') as $rule) {
             if (!preg_match('/^(\d+):(\d+):(\d+)$/D',$rule,$m)) return false;
             if ($m[1] && !in_array((int)$m[1],$groups)) continue;
@@ -89,7 +89,7 @@ final class Policy
         }
         foreach ($limits as $i=>$n) {
             $where = $i ? 'created >= UTC_DATE()' : 'deleted=0';
-            if (!$n) continue;
+            if (!$n || ($i && $ownerGroups !== null)) continue;
             if ($i) {
                 $db->setQuery('DELETE FROM #__bredcshortlinks_removed WHERE day_utc<UTC_DATE() LIMIT 500')->execute();
                 $n -= (int)$db->setQuery("SELECT amount FROM #__bredcshortlinks_removed WHERE owner_id=$owner AND day_utc=UTC_DATE()")->loadResult();

@@ -44,7 +44,7 @@ $method->invokeArgs($model,[&$rows]);
 $expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta3') throw new RuntimeException('Unexpected name or version');
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta4') throw new RuntimeException('Unexpected name or version');
     unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');
@@ -91,9 +91,17 @@ $service->save($aid,$owner,[$url=>'']);
 ensure(count($service->linked($aid))===1,'attach and reuse at quota');
 $service->save($aid,$owner,[],[$id]);
 ensure(!$service->linked($aid),'detach');
-ensure($store->change($owner,$id,'delete','')==='UPDATED','delete');
+$rev=(int)$db->setQuery("SELECT edit_revision FROM #__bredcshortlinks_links WHERE id=$id")->loadResult();
+ensure($store->recycle($owner,$id,$rev,false)==='UPDATED','trash');
+ensure(!$store->resolve($alias,true) && count($store->trashPage($owner,0))===1,'trash visibility');
+ensure($store->recycle($owner+1,$id,$rev+1,true)==='UNCHANGED','wrong owner');
+ensure($store->recycle($owner,$id,$rev,true)==='UNCHANGED','stale restore');
+ensure($store->recycle($owner,$id,$rev+1,true)==='UPDATED','restore');
+ensure(!$store->resolve($alias,true) && $db->setQuery("SELECT destination FROM #__bredcshortlinks_links WHERE id=$id AND published=0 AND deleted=0 AND clicks>=2")->loadResult()===$url,'disabled with history');
+ensure($store->recycle(null,$id,$rev+2,false)==='UPDATED','admin trash');
 ensure($store->create($owner,$url,'new')==='INVALID','deletion preserves daily limit');
 $rules->set('quotas','');
+ensure($store->create($owner,$url,$alias)==='TAKEN','reserved trash alias');
 $service->save($aid,$owner,[$url=>''],[],[],'Suggested');
 ensure(array_values($service->linked($aid))[0]->title==='Suggested','article creation with suggested title');
 $tags = '{bredcshortlinks id '.$id.' text="Fjord &amp; fjell"}';

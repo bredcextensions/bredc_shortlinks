@@ -27,6 +27,7 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
         . '<input type="hidden" name="p" value="' . $page . '">'
         . '<input type="hidden" name="q" value="' . $e($search) . '">'
         . '<input type="hidden" name="bsl_usage" value="' . $e($filter) . '">'
+        . '<input type="hidden" name="revision" value="' . (int) ($item->edit_revision ?? -1) . '">'
         . HTMLHelper::_('form.token');
 };
 ?>
@@ -115,6 +116,21 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
             <span><?= $page ?> / <?= $pages ?></span>
             <?php if ($page < $pages) : ?><a href="<?= $e($link($page + 1)) ?>"><?= $t('NEXT') ?></a><?php endif ?>
         </nav>
+    <?php endif ?>
+    <?php if ($canDelete && ($trash || $before)) : ?>
+        <details id="bsl-trash" <?= $before ? 'open' : '' ?>>
+            <summary><?= $t('TRASH') ?></summary>
+            <p><?= $t('CONFIRM') ?></p>
+            <?php foreach (array_slice($trash,0,20) as $record) : ?>
+                <form class="bsl-row" method="post" action="<?= $e($action) ?>">
+                    <?php $fields($record) ?>
+                    <strong><?= $e($record->alias) ?></strong>
+                    <button class="btn btn-sm btn-outline-primary" name="operation" value="restore"><?= $t('RESTORE') ?></button>
+                </form>
+            <?php endforeach ?>
+            <?php if ($before) : ?><a href="<?= $e($link($page)) ?>"><?= $t('TRASH') ?></a><?php endif ?>
+            <?php if (count($trash)>20) : ?><a href="<?= $e($link($page).'&trash_before='.(int)$trash[19]->id) ?>#bsl-trash"><?= $t('NEXT') ?></a><?php endif ?>
+        </details>
     <?php endif ?>
     <footer class="bsl-credit">&copy; <?= gmdate('Y') ?> <a href="https://bredc.com">BREDC</a></footer>
 </section>

@@ -7,7 +7,7 @@ parser=argparse.ArgumentParser()
 parser.add_argument('output',type=Path)
 args=parser.parse_args()
 base=Path(__file__).resolve().parents[1]
-version='0.4.0-beta3'
+version='0.4.0-beta4'
 
 def pack(files):
     buf = BytesIO()

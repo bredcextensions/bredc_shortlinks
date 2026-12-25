@@ -2,14 +2,14 @@
 <extension type="package" method="upgrade">
  <name>BREDC Shortlinks Package</name>
  <packagename>bredcshortlinks</packagename>
- <version>0.4.0-beta3</version>
+ <version>0.4.0-beta4</version>
  <author>BREDC Extensions</author>
  <license>GNU GPL v2 or later</license>
  <description>New installations enable the content plugin. Updates retain the existing preference.</description>
  <scriptfile>script.php</scriptfile>
  <files folder="packages">
-  <file type="component" id="com_bredcshortlinks">com_bredcshortlinks-0.4.0-beta3.zip</file>
-  <file type="plugin" id="bredcshortlinks" group="content">plg_content_bredcshortlinks-0.4.0-beta3.zip</file>
-  <file type="plugin" id="bredclinkbutton" group="editors-xtd">plg_editors-xtd_bredclinkbutton-0.4.0-beta3.zip</file>
+  <file type="component" id="com_bredcshortlinks">com_bredcshortlinks-0.4.0-beta4.zip</file>
+  <file type="plugin" id="bredcshortlinks" group="content">plg_content_bredcshortlinks-0.4.0-beta4.zip</file>
+  <file type="plugin" id="bredclinkbutton" group="editors-xtd">plg_editors-xtd_bredclinkbutton-0.4.0-beta4.zip</file>
  </files>
 <updateservers><server type="extension" priority="1" name="BREDC Shortlinks Package">https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/package-updates.xml</server></updateservers></extension>

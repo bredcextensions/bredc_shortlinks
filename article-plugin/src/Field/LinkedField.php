@@ -72,6 +72,11 @@ final class LinkedField extends FormField
             . '<div role="status" data-feedback></div></div><ul class="list-unstyled">';
         foreach ($links as $link) {
             $short = ArticleLinks::shortUrl(Factory::getApplication(), $link->alias, $language);
+            if (!empty($link->deleted)) {
+                $link->destination = $link->title = '';
+                $link->ends_at = null;
+                $link->clicks = 0;
+            }
             $active = Policy::available($link);
             $html .= '<li data-id="' . (int) $link->id . '" data-state="' . ($active ? 'active' : (!empty($link->deleted) ? 'deleted' : 'disabled'))
                 . '" data-blocked="' . (int) $link->blocked . '" data-route="' . htmlspecialchars($short, ENT_QUOTES) . '" class="mb-2 text-break" data-linked-url="' . htmlspecialchars($link->destination, ENT_QUOTES) . '"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)

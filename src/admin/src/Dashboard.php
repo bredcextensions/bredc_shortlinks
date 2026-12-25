@@ -63,6 +63,8 @@ trait Dashboard
         $user = $this->app->getIdentity();
         $canEdit = $admin || $user->authorise('core.edit.own', self::COMPONENT);
         $canDelete = $admin || $user->authorise('core.delete', self::COMPONENT);
+        $before = max(0,$this->input->getInt('trash_before'));
+        $trash = $canDelete ? $this->store()->trashPage($owner,$before) : [];
         $search = trim($this->input->getString('q', ''));
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $hasUsage = $admin && in_array($db->replacePrefix('#__bredcshortlinks_articles'), $db->getTableList(), true);
@@ -229,14 +231,29 @@ trait Dashboard
         if ($operation === 'create' && $owner !== null) {
             $message = $this->store()->create($owner, $url, trim($post->getString('alias', '')), $meta);
         } else {
-            $permission = $operation === 'delete' ? 'core.delete' : 'core.edit.own';
+            $recycle = in_array($operation,['delete','restore'],true);
+            $permission = $recycle ? 'core.delete' : 'core.edit.own';
             if ($owner !== null && !$this->app->getIdentity()->authorise($permission, self::COMPONENT)) {
                 throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
             }
             if ($operation === 'delete' && $post->getInt('confirm') !== 1) {
                 throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
             }
-            $message = $this->store()->change($owner, $post->getInt('id'), $operation, $url, $meta);
+            $id = $post->getInt('id');
+            $message = $recycle
+                ? $this->store()->recycle($owner,$id,$post->getInt('revision',-1),$operation==='restore')
+                : $this->store()->change($owner,$id,$operation,$url,$meta);
+            if ($recycle && $message === 'UPDATED') {
+                try {
+                    $model = $this->app->bootComponent('com_actionlogs')->getMVCFactory()
+                        ->createModel('Actionlog','Administrator',['ignore_request'=>true]);
+                    $user = $this->app->getIdentity();
+                    $model->addLog([['id'=>$id,'username'=>$user->username,'userid'=>(int)$user->id]],
+                        'COM_BREDCSHORTLINKS_LOG_'.strtoupper($operation),self::COMPONENT,(int)$user->id);
+                } catch (\Throwable $error) {
+                    $this->app->enqueueMessage(Text::_('COM_BREDCSHORTLINKS_LOG_FAILED'),'warning');
+                }
+            }
         }
         $params = $operation === 'create' ? '' : '&p=' . $post->getInt('p', 1) . '&q=' . rawurlencode($post->getString('q', ''));
         if ($owner === null) {

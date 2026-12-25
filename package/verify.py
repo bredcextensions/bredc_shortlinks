@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 
 base = Path(__file__).resolve().parents[1]
 path = Path(sys.argv[1])
-version = '0.4.0-beta3'
+version = '0.4.0-beta4'
 feed = 'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/package-updates.xml'
 def check(ok, message):
     if not ok:
@@ -30,7 +30,7 @@ inventory = (base/'package/files.txt').read_text().splitlines()
 check(len(files)==53 and set(files)==set(inventory),'member inventory')
 for name, data in files.items():
     original = (base/name).read_bytes()
-    check(b'0.4.0-beta3-RC' not in data and b'Testing only.' not in data and b'Testing build.' not in data,name)
+    check(b'0.4.0-beta4-RC' not in data and b'Testing only.' not in data and b'Testing build.' not in data,name)
     if name.endswith(('bredcshortlinks.xml','bredclinkbutton.xml')):
         manifest = ET.fromstring(data)
         kind = {'package':'package','src':'component','button':'plugin','article-plugin':'plugin'}[name.split('/')[0]]
