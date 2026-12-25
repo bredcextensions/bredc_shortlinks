@@ -29,19 +29,12 @@ final class UpdateSiteRebuild
         $db = Factory::getContainer()->get(DatabaseInterface::class);
         $model = $app->bootComponent('com_installer')->getMVCFactory()
             ->createModel('Updatesites', 'Administrator', ['ignore_request'=>true]);
-        $db->connect();
-        $connection = $db->getConnection();
-        // MySQL and MariaDB both expose SERVER_STATUS_IN_TRANS in the protocol.
-        $idle = match (true) {
-            $connection instanceof \mysqli => ($connection->server_status & 1) === 0,
-            $connection instanceof \PDO => !$connection->inTransaction(),
-            default => false,
-        };
-        if (!$model instanceof UpdatesitesModel || !$idle) {
-            throw new RuntimeException('A dedicated Joomla connection is required.');
+        if (!$model instanceof UpdatesitesModel) {
+            throw new RuntimeException('Joomla update-sites model unavailable.');
         }
+        // Joomla manages transaction nesting. Preserve any caller-owned transaction.
         $model->setCurrentUser($user);
-        $db->transactionStart();
+        $db->transactionStart(true);
         try {
             $before = $this->snapshot($db);
             if (!$before) {
@@ -85,9 +78,9 @@ final class UpdateSiteRebuild
                     throw new RuntimeException('Shortlinks update site verification failed.');
                 }
             }
-            $db->transactionCommit();
+            $db->transactionCommit(true);
         } catch (Throwable $error) {
-            $db->transactionRollback();
+            $db->transactionRollback(true);
             throw $error;
         }
     }
