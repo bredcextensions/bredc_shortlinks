@@ -16,9 +16,9 @@ document.addEventListener('click', async (event) => {
       if (!editor) throw new Error('Editor unavailable');
       const panel = textarea?.closest('joomla-tab-element,[role="tabpanel"]');
       const tab = panel && Array.from(document.querySelectorAll('[aria-controls]'))
-        .find((el) => el.getAttribute('aria-controls') === panel.id);
+        .find((el) => el.getAttribute('aria-controls') === panel.id && el.getClientRects().length);
       editor.replaceSelection(field.value);
-      tab?.click();
+      if (tab && tab.getAttribute('aria-expanded') !== 'true') tab.click();
       editor.focus?.();
     }
     status.textContent = button.dataset.success;
