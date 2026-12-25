@@ -17,7 +17,7 @@ use Throwable;
  */
 final class UpdateSiteRebuild
 {
-    public function run(UpdatesitesModel $model): void
+    public function run(): void
     {
         $app = Factory::getApplication();
         $user = $app->getIdentity();
@@ -26,9 +26,10 @@ final class UpdateSiteRebuild
             || !PluginHelper::isEnabled('extension', 'joomla')) {
             throw new RuntimeException('Update site rebuild prerequisites missing.');
         }
-        $db = $model->getDatabase();
-        if ($db !== Factory::getContainer()->get(DatabaseInterface::class)
-            || (int) $db->setQuery('SELECT @@session.in_transaction')->loadResult() !== 0) {
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $model = $app->bootComponent('com_installer')->getMVCFactory()
+            ->createModel('Updatesites', 'Administrator', ['ignore_request'=>true]);
+        if (!$model instanceof UpdatesitesModel || (int) $db->setQuery('SELECT @@session.in_transaction')->loadResult() !== 0) {
             throw new RuntimeException('A dedicated Joomla connection is required.');
         }
         $model->setCurrentUser($user);
