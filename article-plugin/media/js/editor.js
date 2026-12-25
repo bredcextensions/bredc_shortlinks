@@ -173,19 +173,19 @@ async function reviewAction(container, button) {
     const last = undos.get(container);
     close();
     if (!last || current !== last.after) {
-      feedback.textContent = container.dataset.stale;
+      feedback.textContent = container.querySelector('[data-plan]').dataset.stale;
       return;
     }
     editor.setValue(last.before);
     undo.hidden = true;
     undos.delete(container);
-    feedback.textContent = container.dataset.restored;
+    feedback.textContent = container.querySelector('[data-plan]').dataset.restored;
   } else if (button.hasAttribute('data-apply')) {
     const plan = plans.get(container);
     close();
     if (!plan || current !== plan.before ||
         selection(container, plan.single).map(row => row.dataset.id).join() !== plan.ids) {
-      feedback.textContent = container.dataset.stale;
+      feedback.textContent = container.querySelector('[data-plan]').dataset.stale;
       return;
     }
     editor.setValue(plan.after);
