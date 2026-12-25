@@ -1,8 +1,8 @@
-# Article editor beta 6
+# Article editor beta 7
 
 For an isolated Joomla 6 test site with MySQL or MariaDB using the standard article editor layout.
 
-1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta6.zip) (component 0.2.6 and plugin 0.3.0-beta6) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
+1. Install [the combined package](dist/pkg_bredcshortlinks-0.3.0-beta7.zip) (component 0.3.0-beta7 and plugin 0.3.0-beta7) via System → Install → Extensions. New plugin installations enable **Content - BREDC Shortlinks**. Upgrades retain its current enabled or disabled state.
 2. Use an account with article authoring rights and Create in BREDC Shortlinks. Open a new article from the administrator or a frontend article submission menu.
 3. Open **Shortlinks**. Select the article checkbox for a link to the article itself, or add up to 20 HTTP(S) destinations with optional aliases. Both options can be used together. Save the article.
 4. In the saved article use **Insert into article** at the current editor selection, or use **Copy tag** and paste a tag such as `{bredcshortlinks id 10}` into ordinary article text. Save again. The number identifies the link, not the article.
@@ -16,7 +16,7 @@ The tab shows click totals at page load. To detach a link, select **Unlink on sa
 
 Permanent article deletion removes associations only. Disabling the plugin leaves links and mappings in place and stops rendering tags. Remove tags before disabling on a visible site.
 
-Run `php tests/article-links.php` with SQLite3 for offline service checks. Run `php tests/article-editor-access.php` and `php tests/article-editor-field.php` for simulated access and language checks. Run `python3 package/build.py` from the repository root to assemble both ZIPs. For an existing standalone component 0.2.6 installation, the [plugin ZIP](dist/plg_content_bredcshortlinks-0.3.0-beta6.zip) is also available. The component ZIP alone does not include this beta.
+Run `php tests/article-links.php` with SQLite3 for offline service checks. Run `php tests/article-editor-access.php` and `php tests/article-editor-field.php` for simulated access and language checks. Run `python3 package/build.py` from the repository root to build the component, plugin and combined package. Use the combined package when upgrading a standalone 0.2.6 installation.
 
 ## Regression checks for Joomla 6.2
 
@@ -28,7 +28,7 @@ Run `php tests/article-links.php` with SQLite3 for offline service checks. Run `
 
 ## Beta 6 editor workflow
 
-Open **Shortlinks** to scan the current article or press **Find article URLs** to refresh the list. The scan reads absolute HTTP and HTTPS links and plain text in the browser. It ignores code, scripts, existing associated destinations and the displayed short URLs. Select only the destinations to create on save. Detected and manual rows share a limit of 20. The source article is not rewritten.
+Open **Shortlinks** to scan the current article or press **Find article URLs** to refresh the list. The scan reads absolute HTTP and HTTPS links and plain text in the browser. It resolves relative anchor destinations, including query-only links, against the public Joomla root. Check the displayed absolute address before selecting a relative link, especially on nested SEF routes. It ignores code, scripts, existing associated destinations and the displayed short URLs. Select only the destinations to create on save. Detected and manual rows share a limit of 20. Scanning and saving selections leave the source text unchanged.
 
 Save once to obtain link IDs. In the editor, position the cursor, return to Shortlinks and choose an action.
 
@@ -36,4 +36,14 @@ Save once to obtain link IDs. In the editor, position the cursor, return to Shor
 - **Optional link text for tag** sets the visible label. For example, `{bredcshortlinks id 12 text="Visit BREDC"}` renders a link labelled Visit BREDC. Use plain text without braces, angle brackets or double quotes.
 - **Insert short URL** inserts the URL directly. It stays in the article when the association is removed or the plugin is disabled. Only associated tags follow the plugin's display rules.
 
-Tested with CodeMirror and TinyMCE. The package includes the unchanged component 0.2.6. Run `python3 package/prepare-feed.py dist/pkg_bredcshortlinks-X.Y.Z.zip` on a future stable package to print candidate XML. It refuses prereleases. No package feed is registered or published. Review the release asset, Joomla compatibility range, package ownership and existing component feed before enabling distribution.
+Tested with CodeMirror and TinyMCE. The package upgrades both child extensions. Run `python3 package/prepare-feed.py dist/pkg_bredcshortlinks-X.Y.Z.zip` on a future stable package to print candidate XML. It refuses prereleases. No package feed is registered or published. Review the release asset, Joomla compatibility range, package ownership and existing component feed before enabling distribution.
+
+## Replace links and check article usage
+
+1. Use **Select all** or **Deselect all** in the detected list and adjust individual boxes. Save up to 20 destinations per batch including manually added rows.
+2. Reopen Shortlinks. On a saved active link choose **Replace matching URLs**. This replaces matching anchor destinations and plain-text absolute URLs in the editor with the direct short URL. It keeps anchor text, nested formatting and attributes. Code and preformatted blocks are skipped. HTML serialization may normalize formatting or entities.
+3. Review the Content tab. Save to commit or cancel to discard unsaved changes. Direct URLs do not automatically disappear if the link later stops working.
+4. Inspect **Unavailable shortlink references** for affected IDs. Inactive and deleted associations are labelled separately. Remove obsolete tags and direct URLs manually before unlinking. Unknown IDs are reported for tags. Direct URL detection is limited to associated routes and does not check external websites.
+5. In Components → BREDC Shortlinks, expand **Linked articles** to open associated articles you can edit. Trashed articles are excluded. This counts saved associations, including unused ones, and does not search other articles for pasted direct URLs.
+
+The testing workflow covers fresh installation, migration from standalone 0.2.6 and upgrade from the beta 6 package. No stable package feed is active.
