@@ -33,6 +33,9 @@ cat > ../router.php <<'PHP'
 <?php
 $_SERVER["PHP_SELF"] = $_SERVER["SCRIPT_NAME"] = "/demo/index.php";
 $_SERVER["SCRIPT_FILENAME"] = getenv("RUNNER_TEMP")."/site/index.php";
+if (file_exists(getenv('RUNNER_TEMP').'/refresh-config') && $_SERVER['SERVER_PORT']==8202) {
+    opcache_invalidate(getenv('RUNNER_TEMP').'/site/configuration.php',true);
+}
 require_once getenv("RUNNER_TEMP")."/site/configuration.php";
 header("X-Test-Suffix: ".(int)(new JConfig)->sef_suffix);
 require $_SERVER["SCRIPT_FILENAME"];
@@ -42,7 +45,16 @@ ln -s "$PWD" ../www/demo
 grep -nE "anguage|Factory::" libraries/src/Language/Text.php | head -30
 php -d opcache.enable=0 -d opcache.enable_cli=0 -S 127.0.0.1:8201 -t ../www "$RUNNER_TEMP/router.php" >../site-log 2>&1 &
 pid=$!
-trap 'kill "$pid"' EXIT
+php -d opcache.enable=1 -d opcache.enable_cli=1 -d opcache.file_update_protection=0 -d opcache.validate_timestamps=1 -d opcache.revalidate_freq=60 -S 127.0.0.1:8202 -t ../www "$RUNNER_TEMP/router.php" >../cached-log 2>&1 &
+cached=$!
+trap 'kill "$pid" "$cached"' EXIT
+probe() {
+  curl --retry 3 --retry-connrefused -sS -D ../probe "http://127.0.0.1:8202/demo/index.php/en/link/migration-test$1" -o ../cached-body
+  grep -iE 'HTTP/|^X-Test-Suffix:|^location:' ../probe
+}
+probe ''
+grep -q '302' ../probe
+sql 'UPDATE qa_bredcshortlinks_links SET clicks=17 WHERE id=505'
 for route in en/link nb/lenke; do
   curl --retry 3 --retry-connrefused -sS -D ../headers "http://127.0.0.1:8201/demo/index.php/$route/migration-test" -o ../body
   grep -iE 'HTTP/|^location:|^X-Test-Suffix:' ../headers
@@ -53,6 +65,19 @@ for client in site admin; do
   php "$GITHUB_WORKSPACE/tests/outbound-rc3.php" "$client"
 done
 php cli/joomla.php config:set sef_suffix=true
+echo 'Cached control before invalidation'
+probe '.html'
+if grep -qi 'X-Test-Suffix: 0' ../probe; then
+  grep -q '404' ../probe
+else
+  grep -q '302' ../probe
+fi
+touch "$RUNNER_TEMP/refresh-config"
+echo 'Cached control after targeted invalidation'
+probe '.html'
+grep -qi 'X-Test-Suffix: 1' ../probe
+grep -qi '^location: https://example.org/preserved' ../probe
+sql 'UPDATE qa_bredcshortlinks_links SET clicks=19 WHERE id=505'
 kill -0 "$pid"
 echo "Suffix enabled on same server PID $pid"
 for client in site admin; do
