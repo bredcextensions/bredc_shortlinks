@@ -4,12 +4,10 @@ on:
     branches: [testing]
     paths:
       - 'tests/*-rc6.*'
-      - 'tests/staging/rc6.xml'
       - 'tests/isolated-beta8.php'
       - 'package/*rc6*'
       - 'package/script.php'
       - 'package/guard10.sql'
-      - 'dist/pkg_bredcshortlinks-0.3.0-RC6.zip'
       - '.github/workflows/shortlinks-RC6.yml'
 permissions:
   contents: read
