@@ -118,7 +118,10 @@ final class ArticleLinks
     public static function routes(object $app, string $alias, string $language = ''): array
     {
         // Explicitly request all languages. SiteMenu otherwise hides other article languages.
-        $items = $app->getMenu('site')->getItems(['component','language'], ['com_bredcshortlinks',null]) ?: [];
+        $menu = $app->getMenu('site');
+        $items = (method_exists($app, 'isClient') && $app->isClient('site')
+            ? $menu->getItems(['component', 'language'], ['com_bredcshortlinks', null])
+            : $menu->getItems('component', 'com_bredcshortlinks')) ?: [];
         $tag = $language && $language !== '*' ? $language : ($items ? $app->getLanguage()->getTag() : '*');
         $rank = static fn ($item) => match ($item->language ?? '*') {
             $tag => 0, '*' => 1, default => 2,

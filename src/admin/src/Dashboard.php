@@ -91,7 +91,7 @@ trait Dashboard
             foreach ($items as $item) {
                 if ((int) $item->id !== $review) continue;
                 $routes = [$this->shortUrl($item->alias)];
-                foreach ($this->app->getMenu('site')->getItems(['component','language'], [self::COMPONENT,null]) ?: [] as $menu) {
+                foreach ($this->app->getMenu('site')->getItems('component', self::COMPONENT) ?: [] as $menu) {
                     if (($menu->query['view'] ?? '') !== 'go' || (int) $menu->access !== 1) continue;
                     $lang = $menu->language ?? '*';
                     $routes[] = Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='

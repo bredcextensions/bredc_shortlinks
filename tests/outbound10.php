@@ -30,6 +30,8 @@ if ($db->getPrefix() !== 'qa_') throw new RuntimeException('Wrong test database'
 $app->loadIdentity($container->get(UserFactoryInterface::class)->loadUserById(
     (int)$db->setQuery("SELECT id FROM #__users WHERE username='testoperator'")->loadResult()
 ));
+$app->loadLanguage(new Language($argv[1]==="admin" ? "nb-NO" : "en-GB"));
+$app->loadDocument();
 $app->bootPlugin('bredcshortlinks','content');
 $filter=$app->bootPlugin('languagefilter','system');
 $filter->onAfterInitialise(new \Joomla\CMS\Event\Application\AfterInitialiseEvent('onAfterInitialise',['subject'=>$app]));
