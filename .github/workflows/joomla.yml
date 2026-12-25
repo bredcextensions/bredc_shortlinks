@@ -1,96 +1,71 @@
-name: Publish Joomla installer and update feed
+name: Shortlinks stable distribution
 on:
-  release:
-    types: [published]
-  workflow_dispatch:
-    inputs:
-      tag:
-        description: Existing release tag (vX.Y.Z)
-        required: true
-        type: string
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/joomla.yml'
+      - 'release/0.3.0.md'
+      - 'package-updates.xml'
+      - 'updates.xml'
 permissions:
-  contents: write
-concurrency:
-  group: shortlinks-release
-  cancel-in-progress: false
+  contents: read
+concurrency: shortlinks-stable
+env:
+  FILE: pkg_bredcshortlinks-0.3.0.zip
+  DIGEST: 7a926bc7624d38c4a33ed9d563abf2567b95412407d921e7fecdcbaa6b67ba90
+  URL: https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.0/pkg_bredcshortlinks-0.3.0.zip
 jobs:
-  attach:
+  verify:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GH_REPO: ${{ github.repository }}
-      TAG: ${{ inputs.tag || github.event.release.tag_name }}
     steps:
-      - name: Verify tagged installer and attach without overwriting
-        shell: bash
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Rebuild, verify source and check PHP
         run: |
           set -euo pipefail
-          [[ "$TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
-          file="com_bredcshortlinks-${TAG#v}.zip"
-          gh api "repos/$GH_REPO/contents/dist/$file?ref=refs/tags/$TAG" --jq '.content' | base64 --decode > "$file"
-          python3 - "$file" <<'PY'
-          import os, sys, zipfile, xml.etree.ElementTree as ET
-          with zipfile.ZipFile(sys.argv[1]) as z:
-              if z.testzip() or len(z.namelist()) != len(set(z.namelist())):
-                  sys.exit("Invalid installer")
-              root = ET.fromstring(z.read('bredcshortlinks.xml'))
-              if root.findtext('name') != 'com_bredcshortlinks' or root.findtext('version') != os.environ['TAG'][1:]:
-                  sys.exit("Manifest mismatch")
-          PY
-          sha256sum "$file"
-          assets=$(gh release view "$TAG" --json assets --jq '.assets[].name')
-          if ! grep -Fxq "$file" <<< "$assets"; then
-            gh release upload "$TAG" "$file"
-          fi
-          gh release download "$TAG" -p "$file" -D verify
-          cmp "$file" "verify/$file"
-      - name: Announce the verified latest release to Joomla
-        shell: bash
+          python package/build.py "$RUNNER_TEMP/$FILE"
+          python package/verify.py "dist/$FILE"
+          cmp "$RUNNER_TEMP/$FILE" "dist/$FILE"
+          echo "$DIGEST  dist/$FILE" | sha256sum -c -
+          find src article-plugin package -name '*.php' -print0 | xargs -0 -n1 php -l
+      - name: Verify feeds against the public download
+        if: hashFiles('package-updates.xml') != ''
         run: |
           set -euo pipefail
-          latest=$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)
-          if [[ "$TAG" != "$latest" ]]; then
-            echo "Leaving the update feed unchanged for a non-latest release."
-            exit 0
-          fi
-          version=${TAG#v}
-          file="com_bredcshortlinks-$version.zip"
-          base="https://github.com/$GH_REPO/releases"
-          sha256=$(sha256sum "$file" | cut -d' ' -f1)
-          cat > updates.xml <<XML
-          <?xml version="1.0" encoding="utf-8"?>
-          <updates>
-            <update>
-              <name>BREDC Shortlinks</name>
-              <description>Frontend short links and QR codes for Joomla</description>
-              <element>com_bredcshortlinks</element>
-              <type>component</type>
-              <version>$version</version>
-              <client>administrator</client>
-              <infourl title="Release notes">$base/tag/$TAG</infourl>
-              <downloads>
-                <downloadurl type="full" format="zip">$base/download/$TAG/$file</downloadurl>
-              </downloads>
-              <sha256>$sha256</sha256>
-              <tags><tag>stable</tag></tags>
-              <maintainer>BREDC Extensions</maintainer>
-              <maintainerurl>https://bredc.com</maintainerurl>
-              <targetplatform name="joomla" version="6[.]" />
-              <php_minimum>8.3.0</php_minimum>
-            </update>
-          </updates>
-          XML
-          api="repos/$GH_REPO/contents/updates.xml"
-          tree=$(gh api "repos/$GH_REPO/git/trees/main" --jq '.tree[] | select(.path == "updates.xml") | .sha')
-          if [[ -n "$tree" ]]; then
-            gh api "$api?ref=main" --jq .content | base64 --decode > previous.xml
-            if cmp -s updates.xml previous.xml; then exit 0; fi
-            old=$(python3 -c 'import xml.etree.ElementTree as ET; print(ET.parse("previous.xml").findtext("update/version"))')
-            [[ "$(printf '%s\n' "$version" "$old" | sort -V | tail -1)" == "$version" ]]
-          fi
-          args=()
-          if [[ -n "$tree" ]]; then args=(-f "sha=$tree"); fi
-          test "$(gh api "repos/$GH_REPO/releases/latest" --jq .tag_name)" = "$TAG"
-          gh api -X PUT "$api" -f branch=main -f "message=Update Joomla feed for $TAG" \
-            -f "content=$(base64 -w0 updates.xml)" "${args[@]}" --silent
+          for feed in package-updates.xml updates.xml; do
+            if ! grep -q '<version>0.3.0</version>' "$feed"; then
+              test "$feed" = updates.xml && grep -q '<version>0.2.6</version>' "$feed" || exit 1
+              continue
+            fi
+            curl -fsSL --retry 4 --max-time 60 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/$GITHUB_SHA/$feed" -o "$RUNNER_TEMP/$feed"
+            cmp "$feed" "$RUNNER_TEMP/$feed"
+            python package/check-feed.py "$feed"
+            curl -fsSL --retry 4 --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
+            cmp "$RUNNER_TEMP/remote.zip" "dist/$FILE"
+            echo "PASS $feed"
+          done
+  publish:
+    if: github.event.head_commit.message == 'Publish BREDC Shortlinks 0.3.0 Stable' && github.repository == 'bredcextensions/bredc_shortlinks'
+    needs: verify
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Create one stable release without overwriting an existing tag or asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          test "$(gh api "repos/$GITHUB_REPOSITORY/releases/latest" --jq .tag_name)" = v0.2.6
+          gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/tags/v0.3.0" > "$RUNNER_TEMP/tags.json"
+          test "$(jq length "$RUNNER_TEMP/tags.json")" = 0
+          echo "$DIGEST  dist/$FILE" | sha256sum -c -
+          gh release create v0.3.0 "dist/$FILE" --target "$GITHUB_SHA" --title 'BREDC Shortlinks 0.3.0' --notes-file release/0.3.0.md --latest
+          curl -fsSL --retry 4 --retry-all-errors --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
+          cmp "dist/$FILE" "$RUNNER_TEMP/remote.zip"
+          gh release view v0.3.0 --json assets,isDraft,isPrerelease,url

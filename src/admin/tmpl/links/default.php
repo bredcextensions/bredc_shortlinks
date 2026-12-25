@@ -9,12 +9,13 @@ use Joomla\CMS\Router\Route;
 
 $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $t = static fn ($key) => Text::_('COM_BREDCSHORTLINKS_' . $key);
-$link = static fn ($n) => Route::_($base . '&q=' . rawurlencode($search) . '&p=' . $n, false);
-$fields = static function ($item) use ($page, $e, $search) {
+$link = static fn ($n) => Route::_($base . '&q=' . rawurlencode($search) . '&bsl_usage=' . $filter . '&p=' . $n, false);
+$fields = static function ($item) use ($page, $e, $search, $filter) {
     echo '<input type="hidden" name="task" value="display.save">'
         . '<input type="hidden" name="id" value="' . (int) $item->id . '">'
         . '<input type="hidden" name="p" value="' . $page . '">'
         . '<input type="hidden" name="q" value="' . $e($search) . '">'
+        . '<input type="hidden" name="bsl_usage" value="' . $e($filter) . '">'
         . HTMLHelper::_('form.token');
 };
 ?>
@@ -22,6 +23,9 @@ $fields = static function ($item) use ($page, $e, $search) {
     <header class="bsl-row">
         <h1><?= $t($admin ? 'ALL' : 'TITLE') ?></h1>
         <span><?= $t('RESULTS') ?> · <?= $total ?></span>
+        <?php if ($admin && \Bredc\Component\Bredcshortlinks\Administrator\UpdateSiteRebuild::allowed()) : ?>
+            <a class="btn btn-sm btn-outline-secondary" href="<?= $e(Route::_('index.php?option=com_bredcshortlinks&task=display.updates', false)) ?>"><?= $t('SITES') ?></a>
+        <?php endif ?>
     </header>
     <?php if (!$admin) : ?>
         <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/default.php'; ?>
@@ -32,8 +36,15 @@ $fields = static function ($item) use ($page, $e, $search) {
         <?php endforeach ?>
         <input type="search" class="form-control" name="q" value="<?= $e($search) ?>"
             aria-label="<?= $t('SEARCH') ?>" placeholder="<?= $t('SEARCH') ?>">
+        <?php if ($hasUsage) : ?>
+            <select class="form-select w-auto" name="bsl_usage" aria-label="<?= $t('USAGE') ?>">
+                <?php foreach (['' => 'ANY', 'used' => 'USED', 'unused' => 'UNUSED'] as $value => $key) : ?>
+                    <option value="<?= $value ?>" <?= $filter === $value ? 'selected' : '' ?>><?= $t($key) ?></option>
+                <?php endforeach ?>
+            </select>
+        <?php endif ?>
         <button class="btn btn-secondary"><?= Text::_('JSEARCH_FILTER_SUBMIT') ?></button>
-        <?php if ($search !== '') : ?>
+        <?php if ($search !== '' || $filter !== '') : ?>
             <a href="<?= $e(Route::_($base, false)) ?>"><?= Text::_('JSEARCH_FILTER_CLEAR') ?></a>
         <?php endif ?>
     </form>

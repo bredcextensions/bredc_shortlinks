@@ -5,6 +5,7 @@
     <div class="bsl-grid bsl-head" aria-hidden="true">
         <span><?= $t('LINK') ?></span>
         <span><?= $t('CLICKS') ?></span>
+        <?php if ($hasUsage) : ?><span><?= $t('USAGE') ?></span><?php endif ?>
         <span><?= $t('ACTIONS') ?></span>
     </div>
     <?php foreach ($items as $item) :
@@ -38,6 +39,22 @@
             <div class="bsl-count">
                 <span><?= $t('CLICKS') ?></span> <?= (int) $item->clicks ?>
             </div>
+            <?php if ($hasUsage) : ?>
+                <div class="bsl-usage text-break">
+                    <?php if (!empty($usage[$id])) : ?>
+                        <details>
+                            <summary><?= $t('ARTICLES') ?> (<?= $usageCounts[$id] ?>)</summary>
+                            <ul class="mb-1">
+                                <?php foreach ($usage[$id] as $article) : ?>
+                                    <li><a href="index.php?option=com_content&amp;task=article.edit&amp;id=<?= (int) $article->id ?>"><?= $e($article->title) ?></a></li>
+                                <?php endforeach ?>
+                            </ul>
+                        </details>
+                    <?php else : ?>
+                        <?= $t('ARTICLES') ?> (<?= (int) ($usageCounts[$id] ?? 0) ?>)
+                    <?php endif ?>
+                </div>
+            <?php endif ?>
             <div class="bsl-actions">
                 <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
                     <button type="button" class="btn btn-sm btn-outline-primary"
@@ -66,10 +83,26 @@
                     </div>
                 <?php endif ?>
                 <?php if ($canDelete && ($admin || !$item->blocked)) : ?>
+                    <?php if ($hasUsage && $review !== $id) : ?>
+                        <a class="btn btn-sm btn-outline-danger" href="<?= $e($link($page) . '&bsl_review=' . $id) ?>"><?= $t('DELETE_BTN') ?></a>
+                    <?php else : ?>
                     <button type="button" class="btn btn-sm btn-outline-danger"
                         popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
-                    <div popover id="bsl-delete-<?= $id ?>" class="bsl-panel">
+                    <div popover <?= $hasUsage ? 'data-bsl-review' : '' ?> id="bsl-delete-<?= $id ?>" class="bsl-panel">
                         <h3><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
+                        <?php if (!empty($pasted[$id])) : ?>
+                            <div class="alert alert-warning" role="alert"><?= $t('PASTED') ?> (<?= (int) $pasted[$id] ?>)</div>
+                        <?php endif ?>
+                        <?php if (!empty($usageCounts[$id])) : ?>
+                            <div class="alert alert-warning" role="alert">
+                                <?= $t('IN_USE') ?> <?= $t('ARTICLES') ?> (<?= $usageCounts[$id] ?>)
+                                <ul class="mb-0">
+                                    <?php foreach ($usage[$id] ?? [] as $article) : ?>
+                                        <li><?= $e($article->title) ?></li>
+                                    <?php endforeach ?>
+                                </ul>
+                            </div>
+                        <?php endif ?>
                         <form method="post" action="<?= $e($action) ?>">
                             <?php $fields($item); ?>
                             <label class="d-block mb-3"><input type="checkbox" name="confirm" value="1" required> <?= $t('CONFIRM') ?></label>
@@ -78,6 +111,7 @@
                                 popovertargetaction="hide"><?= $t('CLOSE') ?></button>
                         </form>
                     </div>
+                    <?php endif ?>
                 <?php endif ?>
             </div>
         </article>

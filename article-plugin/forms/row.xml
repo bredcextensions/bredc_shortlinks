@@ -1,0 +1,4 @@
+<form>
+ <field name="destination" type="text" label="PLG_CONTENT_BREDCSHORTLINKS_URL" maxlength="2048" filter="raw" hint="https://example.org/" />
+ <field name="alias" type="text" label="PLG_CONTENT_BREDCSHORTLINKS_ALIAS" maxlength="48" filter="raw" />
+</form>

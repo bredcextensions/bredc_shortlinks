@@ -67,3 +67,16 @@
 }
 .bsl .bsl-credit { margin-top: 1rem; text-align: center; font-size: .85rem; }
 .bsl .bsl-credit a { color: inherit; text-decoration: underline; text-underline-offset: .15em; }
+.bsl-admin .bsl-usage { font-size: .85rem; min-width: 0; }
+.bsl-admin .bsl-usage details { border: none; }
+@container (min-width: 52rem) {
+    .bsl-admin .bsl-grid:has(.bsl-usage), .bsl-admin .bsl-head:has(span:nth-child(4)) {
+        grid-template-columns: minmax(0,1fr) 4rem minmax(9rem,20%) 16rem;
+    }
+}
+@container (max-width: 51.99rem) {
+    .bsl-admin .bsl-head:has(span:nth-child(4)) { display: none; }
+    .bsl-admin .bsl-grid:has(.bsl-usage) { grid-template-columns: minmax(0,1fr) auto; }
+    .bsl-admin .bsl-usage, .bsl-admin .bsl-actions { grid-column: 1/-1; justify-content: start; }
+    .bsl-admin .bsl-count span { position: static; clip-path: none; display: block; }
+}

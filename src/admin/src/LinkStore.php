@@ -20,9 +20,14 @@ final class LinkStore
         return 'deleted = 0' . ($owner === null ? '' : ' AND owner_id = ' . $owner);
     }
 
-    public function listing(?int $owner, string $search, int $page): array
+    public function listing(?int $owner, string $search, int $page, string $usage = ''): array
     {
         $where = $this->scope($owner);
+        if ($owner === null && in_array($usage, ['used', 'unused'], true)) {
+            $where .= ($usage === 'unused' ? ' AND NOT' : ' AND') . ' EXISTS (
+                SELECT 1 FROM #__bredcshortlinks_articles a JOIN #__content c ON c.id=a.article_id
+                WHERE c.state<>-2 AND a.link_id=' . self::TABLE . '.id)';
+        }
         if ($search !== '') {
             $needle = $this->db->quote($search);
             $where .= " AND (LOCATE($needle, alias) OR LOCATE($needle, destination))";

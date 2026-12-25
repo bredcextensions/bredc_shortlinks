@@ -2,6 +2,13 @@
 (() => {
     'use strict';
     function init() {
+        const review = document.querySelector('.bsl [data-bsl-review]');
+        if (review && review.showPopover) {
+            review.showPopover();
+            const url = new URL(location.href);
+            url.searchParams.delete('bsl_review');
+            history.replaceState(history.state, '', url);
+        }
         for (const field of document.querySelectorAll('.bsl [data-url]')) {
             const card = field.closest('article');
             const copy = card.querySelector('[data-copy]');
