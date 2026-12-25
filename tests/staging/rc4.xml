@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<updates>
+  <update>
+    <name>BREDC Shortlinks RC4 staging only</name>
+    <element>pkg_bredcshortlinks</element>
+    <type>package</type>
+    <client>site</client>
+    <version>0.3.0-RC4</version>
+    <downloads><downloadurl type="full" format="zip">https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/7163139409be0ac6cbdfa35c27155be07a5ffab1/dist/pkg_bredcshortlinks-0.3.0-RC4.zip</downloadurl></downloads>
+    <sha256>3aebb97f8e0641af946b4dd6aed60b54390e3be981ecc924dbfc7aab7b060fa8</sha256>
+    <tags><tag>rc</tag></tags>
+    <targetplatform name="joomla" version="6\.[0-9]+"/>
+  </update>
+</updates>
