@@ -49,3 +49,9 @@ php cli/joomla.php config:set sef_suffix=true
 for client in site admin; do
   php "$GITHUB_WORKSPACE/tests/outbound10.php" "$client" suffix
 done
+for route in en/link nb/lenke; do
+  curl -fsS -D ../headers "http://127.0.0.1:8201/index.php/$route/migration-test.html" -o ../body
+  grep -iE 'HTTP/|^location:' ../headers
+  grep -qi '^location: https://example.org/preserved' ../headers
+done
+test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 21

@@ -17,10 +17,12 @@ for mode in disabled shared custom optout dedicated; do
   esac
   result=$(sql "START TRANSACTION;
 $change;
+SET @bsl_new_site=$new;
+$step
 $step
 SELECT CONCAT(a.enabled,':',b.enabled) FROM qa_update_sites a JOIN qa_update_sites b ON b.update_site_id=$new WHERE a.update_site_id=$id;
 ROLLBACK;")
   echo "$mode $result"
   test "$result" = "$expected"
 done
-sql "$step"
+sql "SET @bsl_new_site=$new; $step"
