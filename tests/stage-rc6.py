@@ -20,7 +20,14 @@ for version in ['0.3.0','0.3.1']:
 <sha256>{hashlib.sha256(data).hexdigest()}</sha256><tags><tag>stable</tag></tags>
 <targetplatform name="joomla" version="6\\.[0-9]+"/></update></updates>''')
 
-server=http.server.ThreadingHTTPServer(('127.0.0.1',8785),functools.partial(http.server.SimpleHTTPRequestHandler,directory=str(out)))
+class TestFeed(http.server.SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/component.xml' and Path('../simulate-unavailable').exists():
+            self.send_error(503,'Disposable feed temporarily unavailable')
+            return
+        super().do_GET()
+
+server=http.server.ThreadingHTTPServer(('127.0.0.1',8785),functools.partial(TestFeed,directory=str(out)))
 ctx=ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
 ctx.load_cert_chain('../rc6.crt','../rc6.key')
 server.socket=ctx.wrap_socket(server.socket,server_side=True)

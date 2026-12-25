@@ -73,6 +73,10 @@ for mode in dedicated disabled shared custom optout conflict duplicate; do
       sql "INSERT INTO qa_update_sites(name,type,location,enabled) VALUES('disabled package','extension','$feed/package.xml',0); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='pkg_bredcshortlinks'"; expected=com_bredcshortlinks ;;
   esac
   if [[ "$mode" == dedicated ]]; then
+    touch ../simulate-unavailable
+    native unavailable
+    rm ../simulate-unavailable
+    grep -q 'GET /component.xml HTTP/1.1" 503' ../rc6-http.log
     native bridge
   else
     php cli/joomla.php extension:install --path="$RUNNER_TEMP/rc6-web/pkg_bredcshortlinks-0.3.0.zip"

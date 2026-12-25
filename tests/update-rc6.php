@@ -31,12 +31,12 @@ if ($db->getPrefix() !== 'qa_') throw new RuntimeException('Wrong test database'
 $app->loadIdentity($container->get(UserFactoryInterface::class)->loadUserById(
     (int)$db->setQuery("SELECT id FROM #__users WHERE username='testoperator'")->loadResult()
 ));
-$element=($argv[1]==='bridge')?'com_bredcshortlinks':'pkg_bredcshortlinks';
-$version=match($argv[1]) {'bridge'=>'0.3.0','next'=>'0.3.1',default=>'0.3.0-RC6'};
+$element=in_array($argv[1],['bridge','unavailable'],true)?'com_bredcshortlinks':'pkg_bredcshortlinks';
+$version=match($argv[1]) {'bridge','unavailable'=>'0.3.0','next'=>'0.3.1',default=>'0.3.0-RC6'};
 $eid=(int)$db->setQuery("SELECT extension_id FROM #__extensions WHERE element='$element'")->loadResult();
 if (!$eid) throw new RuntimeException('Missing package');
 $model=$app->bootComponent('com_installer')->getMVCFactory()->createModel('Update','Administrator',['ignore_request'=>true]);
-$min=in_array($argv[1],['stable','bridge','next'],true) ? 4 : 3;
+$min=in_array($argv[1],['stable','bridge','next','unavailable'],true) ? 4 : 3;
 $status=static function () use($db,$eid) {
     return $db->setQuery("SELECT s.enabled,s.last_check_timestamp FROM #__update_sites s
         JOIN #__update_sites_extensions x USING(update_site_id) WHERE x.extension_id=$eid")->loadRowList();
@@ -45,6 +45,11 @@ echo "Discovery mode=$argv[1] min=$min before=".json_encode($status())."\n";
 $model->findUpdates($eid, 0, $min);
 echo "After discovery ".json_encode($status())."\n";
 $updates=$db->setQuery("SELECT update_id FROM #__updates WHERE extension_id=$eid AND version='$version'")->loadColumn();
+if ($argv[1]==='unavailable') {
+    if ($updates || (int)($status()[0][0] ?? 0)!==1) throw new RuntimeException('Unexpected unavailable-feed state');
+    echo "PASS unavailable feed, zero candidates, site remains enabled, messages=".count($app->getMessageQueue())."\n";
+    exit;
+}
 if (in_array($argv[1],['stable','off'],true)) {
     if ($updates) throw new RuntimeException('Opt-out ignored');
     echo "PASS no RC offered for $argv[1]\n";
