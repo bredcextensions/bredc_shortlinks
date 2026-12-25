@@ -31,6 +31,8 @@ $app->loadIdentity($container->get(UserFactoryInterface::class)->loadUserById(
     (int)$db->setQuery("SELECT id FROM #__users WHERE username='testoperator'")->loadResult()
 ));
 $app->loadLanguage(new Language($argv[1]==="admin" ? "nb-NO" : "en-GB"));
+if (property_exists(Factory::class,'language')) Factory::$language=$app->getLanguage();
+if (method_exists(\Joomla\CMS\Language\Text::class,'setLanguage')) \Joomla\CMS\Language\Text::setLanguage($app->getLanguage());
 $app->loadDocument();
 $app->bootPlugin('bredcshortlinks','content');
 $filter=$app->bootPlugin('languagefilter','system');

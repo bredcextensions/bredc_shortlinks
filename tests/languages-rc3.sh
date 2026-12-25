@@ -33,16 +33,19 @@ cat > ../router.php <<'PHP'
 <?php
 $_SERVER["PHP_SELF"] = $_SERVER["SCRIPT_NAME"] = "/demo/index.php";
 $_SERVER["SCRIPT_FILENAME"] = getenv("RUNNER_TEMP")."/site/index.php";
+require_once getenv("RUNNER_TEMP")."/site/configuration.php";
+header("X-Test-Suffix: ".(int)(new JConfig)->sef_suffix);
 require $_SERVER["SCRIPT_FILENAME"];
 PHP
 mkdir -p ../www
 ln -s "$PWD" ../www/demo
-php -d opcache.enable_cli=0 -S 127.0.0.1:8201 -t ../www "$RUNNER_TEMP/router.php" >../site-log 2>&1 &
+grep -nE "anguage|Factory::" libraries/src/Language/Text.php | head -30
+php -d opcache.enable=0 -d opcache.enable_cli=0 -S 127.0.0.1:8201 -t ../www "$RUNNER_TEMP/router.php" >../site-log 2>&1 &
 pid=$!
 trap 'kill "$pid"' EXIT
 for route in en/link nb/lenke; do
   curl --retry 3 --retry-connrefused -sS -D ../headers "http://127.0.0.1:8201/demo/index.php/$route/migration-test" -o ../body
-  grep -iE 'HTTP/|^location:' ../headers
+  grep -iE 'HTTP/|^location:|^X-Test-Suffix:' ../headers
   grep -qi '^location: https://example.org/preserved' ../headers || { tail -10 ../site-log; head -c 250 ../body; exit 1; }
 done
 test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 19
@@ -57,7 +60,7 @@ for client in site admin; do
 done
 for route in en/link nb/lenke; do
   curl --retry 3 --retry-connrefused -sS -D ../headers "http://127.0.0.1:8201/demo/index.php/$route/migration-test.html" -o ../body
-  grep -iE 'HTTP/|^location:' ../headers
+  grep -iE 'HTTP/|^location:|^X-Test-Suffix:' ../headers
   grep -qi '^location: https://example.org/preserved' ../headers || { tail -10 ../site-log; head -c 250 ../body; exit 1; }
 done
 test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 21
