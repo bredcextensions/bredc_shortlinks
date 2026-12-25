@@ -39,6 +39,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
+          if [[ "${{ matrix.cms }}" == 6.0.0 ]]; then
+            python -m pip install playwright -q
+            python tests/visual-rc3.py
+          fi
           find src article-plugin -name '*.php' -print0 | xargs -0 -n1 php -l
           node --check article-plugin/media/js/editor.js
           node --check src/media/dashboard.js

@@ -61,7 +61,9 @@ foreach (['nb-NO'=>'nb/lenke','en-GB'=>'en/link'] as $lang=>$path) {
     foreach (['blocked','deleted'] as $state) {
         $db->setQuery("UPDATE #__bredcshortlinks_links SET $state=1 WHERE id=505")->execute();
         try {
-            $check=$layout->render($field);
+            $fresh=new \Bredc\Plugin\Content\Bredcshortlinks\Field\LinkedField($form);
+            $fresh->setup(new SimpleXMLElement('<field name="qa" type="linked"/>'),null);
+            $check=$layout->render($fresh);
             if (str_contains($check,'data-short-url=') || str_contains($check,'data-choose') || !str_contains($check,$state==='deleted'?'data-state="deleted"':'data-blocked="1"')) throw new RuntimeException($state);
         } finally {
             $db->setQuery("UPDATE #__bredcshortlinks_links SET $state=0 WHERE id=505")->execute();
