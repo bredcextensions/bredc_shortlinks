@@ -1,4 +1,4 @@
-name: Shortlinks isolated package verification
+name: Shortlinks beta 7 package migrations
 on:
   push:
     branches: [testing]

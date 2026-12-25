@@ -64,13 +64,13 @@ function collect(container, html) {
   return [...urls].filter(url => !/com_bredcshortlinks/i.test(url));
 }
 
-function scan(container) {
+function scan(container, initial = false) {
   const form = container.closest('form');
   const result = container.querySelector('[data-found]');
   const hidden = form.querySelector('[name="jform[bredc_detect]"]');
   const area = form.querySelector('textarea[name="jform[articletext]"]');
   import('editor-api').then(({ JoomlaEditor }) => {
-    const html = JoomlaEditor.get(area.id)?.getValue() ?? area.value;
+    const html = initial ? area.value : (JoomlaEditor.get(area.id)?.getValue() ?? area.value);
     const found = collect(container, html);
     const selected = new Set(JSON.parse(hidden.value || '[]'));
     const limit = document.createElement('div');
@@ -116,7 +116,7 @@ function scan(container) {
 // Joomla can restore the selected tab without dispatching a button click.
 function scanRestoredForms() {
   document.querySelectorAll('[data-bredc-editor]').forEach(container => {
-    if (container.getClientRects().length) scan(container);
+    if (container.getClientRects().length) scan(container, true);
   });
 }
 if (document.readyState === 'complete') scanRestoredForms();
