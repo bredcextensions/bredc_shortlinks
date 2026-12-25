@@ -43,6 +43,11 @@ jobs:
             python package/check-feed.py "$feed"
             curl -fsSL --retry 4 --max-time 60 "$URL" -o "$RUNNER_TEMP/remote.zip"
             cmp "$RUNNER_TEMP/remote.zip" "dist/$FILE"
+            for attempt in 1 2 3 4 5 6; do
+              if curl -fsSL --max-time 30 "https://raw.githubusercontent.com/$GITHUB_REPOSITORY/main/$feed" -o "$RUNNER_TEMP/live.xml" && cmp "$feed" "$RUNNER_TEMP/live.xml"; then break; fi
+              sleep 10
+            done
+            cmp "$feed" "$RUNNER_TEMP/live.xml"
             echo "PASS $feed"
           done
   publish:
