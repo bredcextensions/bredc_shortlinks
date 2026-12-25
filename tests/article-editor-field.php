@@ -1,6 +1,7 @@
 <?php
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Render the installed field code against simulated Joomla services and both INI files.
+namespace Joomla\CMS\Uri { class Uri { public static function root() { return "https://example.org/"; } } }
 namespace Joomla\Database { interface DatabaseInterface {} }
 namespace Joomla\CMS\Form {
     class FormField {
@@ -36,6 +37,8 @@ namespace {
         public bool $own = true;
         public function getValue($key) { return 42; }
         public function get($class) { return $this; }
+        public function getMenu($client) { return $this; }
+        public function getItems(...$args) { return []; }
         public function getIdentity() { return $this; }
         public function getDocument() { return $this; }
         public function getWebAssetManager() { return $this; }
@@ -51,8 +54,8 @@ namespace {
         }
     };
     $field = new LinkedField($app);
-    foreach (['en-GB'=>['Clicks · 12','Copy tag','Insert into article','Unlink on save'],
-              'nb-NO'=>['Klikk · 12','Kopier kode','Sett inn i artikkelen','Fjern koblingen ved lagring']] as $lang=>$labels) {
+    foreach (['en-GB'=>['Clicks · 12','Copy tag','Insert into article','Unlink on save','Find article URLs','Insert short URL'],
+              'nb-NO'=>['Klikk · 12','Kopier kode','Sett inn i artikkelen','Fjern koblingen ved lagring','Finn nettadresser i artikkelen','Sett inn kort nettadresse']] as $lang=>$labels) {
         Text::$strings = parse_ini_file(__DIR__ . "/../article-plugin/language/$lang/plg_content_bredcshortlinks.ini",false,INI_SCANNER_RAW);
         $html = $field->render();
         foreach ($labels as $label) {

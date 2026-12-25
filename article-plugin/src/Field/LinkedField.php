@@ -29,29 +29,36 @@ final class LinkedField extends FormField
             }
             $links = (new ArticleLinks($db))->linked($id);
         }
-        if (!$links) {
-            return Text::_('PLG_CONTENT_BREDCSHORTLINKS_EMPTY');
-        }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-beta5.3'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-beta6.1'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
-        $html = '<ul class="list-unstyled" data-bredc-editor>';
+        $html = '<div data-bredc-editor><button type="button" class="btn btn-sm btn-secondary" data-scan>'
+            . $label('SCAN') . '</button><div class="my-2 text-break" data-found data-empty="' . $label('NONE')
+            . '" data-help="' . $label('SELECT') . '" data-error="' . $label('SCAN_ERROR') . '"></div>';
+        if (!$links) {
+            return $html . $label('EMPTY') . '</div>';
+        }
+        $html .= '<ul class="list-unstyled">';
         foreach ($links as $link) {
             $html .= '<li class="mb-2 text-break"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
                 . '</strong> &rarr; ' . htmlspecialchars($link->destination, ENT_QUOTES);
             $html .= '<div class="small fw-bold">' . $label('CLICKS') . ' · ' . (int) $link->clicks . '</div>';
             if ($link->published && !$link->blocked) {
+                $short = ArticleLinks::shortUrl(Factory::getApplication(), $link->alias);
+                $html .= '<label class="d-block">' . $label('ANCHOR')
+                    . '<input class="form-control form-control-sm" data-anchor maxlength="120"></label>';
                 $html .= '<label class="d-block">' . Text::_('PLG_CONTENT_BREDCSHORTLINKS_TAG')
-                    . '<input class="form-control form-control-sm" readonly value="{bredcshortlinks id '
+                    . '<input class="form-control form-control-sm" readonly data-link-id="' . (int) $link->id
+                    . '" data-short-url="' . htmlspecialchars($short, ENT_QUOTES) . '" value="{bredcshortlinks id '
                     . (int) $link->id . '}"></label>';
             } else {
                 $html .= ' (' . Text::_('PLG_CONTENT_BREDCSHORTLINKS_INACTIVE') . ')';
             }
             $html .= '<div class="d-flex flex-wrap align-items-center gap-2 mt-1">';
             if ($link->published && !$link->blocked) {
-                foreach (['COPY', 'INSERT'] as $action) {
+                foreach (['COPY', 'INSERT', 'INSERT_URL'] as $action) {
                     $html .= '<button type="button" class="btn btn-sm btn-secondary" data-tag-action="' . $action
                         . '" data-success="' . $label($action . '_OK') . '" data-failure="' . $label('MANUAL')
                         . '">' . $label($action) . '</button>';
@@ -62,6 +69,6 @@ final class LinkedField extends FormField
                 . (in_array((int) $link->id, array_map('intval', (array) $this->value), true) ? ' checked' : '')
                 . '> ' . $label('UNLINK') . '</label></div><span role="status"></span></li>';
         }
-        return $html . '</ul>';
+        return $html . '</ul></div>';
     }
 }

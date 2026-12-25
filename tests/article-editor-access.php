@@ -52,3 +52,25 @@ namespace {
     if ($languages[0] !== $languages[1]) throw new \RuntimeException('Language mismatch');
     echo 'PASS language parity ' . count($languages[0]) . PHP_EOL;
 }
+namespace {
+    require __DIR__ . '/../article-plugin/script.php';
+    $container = new class {
+        public int $writes = 0;
+        public function get($class) { return $this; }
+        public function setQuery($sql) { return $this; }
+        public function execute() { ++$this->writes; }
+    };
+    \Joomla\CMS\Factory::$container = $container;
+    $installer = new \plgContentBredcshortlinksInstallerScript();
+    foreach (['update'=>0,'install'=>1,'uninstall'=>1] as $action=>$writes) {
+        $installer->postflight($action,null);
+        if ($container->writes !== $writes) throw new \RuntimeException($action);
+        echo "PASS installer $action\n";
+    }
+}
+namespace Joomla\CMS {
+    class Factory {
+        public static object $container;
+        public static function getContainer() { return self::$container; }
+    }
+}

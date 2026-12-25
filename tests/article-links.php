@@ -88,6 +88,10 @@ $route = fn($alias) => 'https://example.org/?go=' . $alias . '&x=1';
 $render = fn($html) => ArticleLinks::render($html, $links->linked(10), $route);
 check(str_contains($render($tag), 'href="https://example.org/?go=page&amp;x=1"')
     && !$links->linked(10)[1]->clicks, 'escaped link without click');
+check(str_contains($render('{bredcshortlinks id 1 text="Visit BREDC"}'), '>Visit BREDC</a>'), 'anchor text');
+check(str_contains($render('{bredcshortlinks id 1 text=&quot;Bjørn &amp; Co&quot;}'), '>Bjørn &amp; Co</a>'), 'encoded quotes');
+check(str_contains($render('{bredcshortlinks id 1 text="&lt;b&gt;"}'), '>&lt;b&gt;</a>'), 'plain text only');
+check($render('{bredcshortlinks id 2 text="Other"}') === '', 'scoped custom text');
 $markup = '<a title="' . $tag . '">' . $tag . '</a><code>' . $tag . '</code>';
 check($render($markup) === $markup && $render('{bredcshortlinks id 2}') === '', 'markup and unrelated ID');
 foreach (['blocked=1', 'blocked=0,published=0'] as $update) {

@@ -10,7 +10,6 @@ use Joomla\CMS\Event\Content\ContentPrepareEvent;
 use Joomla\CMS\Event\Model\{PrepareFormEvent, BeforeSaveEvent, AfterSaveEvent, AfterDeleteEvent};
 use Joomla\CMS\Language\Text;
 use Joomla\CMS\Plugin\CMSPlugin;
-use Joomla\CMS\Router\Route;
 use Joomla\CMS\Uri\Uri;
 use Joomla\Database\DatabaseAwareTrait;
 use Joomla\Event\SubscriberInterface;
@@ -67,7 +66,7 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         $key = spl_object_id($event->getItem());
         unset($this->pending[$key]);
         $data = $event->getData();
-        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_self']) && empty(array_filter((array) ($data['bredc_saved'] ?? []))))
+        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_detect']) && empty($data['bredc_self']) && empty(array_filter((array) ($data['bredc_saved'] ?? []))))
             || !$this->allowed($event->getContext())) {
             return;
         }
@@ -75,7 +74,17 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         $owner = (int) $this->getApplication()->getIdentity()->id;
         try {
             $service = new ArticleLinks($this->getDatabase());
-            $urls = $service->destinations($data['bredc_new'] ?? []);
+            $rows = $data['bredc_new'] ?? [];
+            if (!empty($data['bredc_detect'])) {
+                $selected = json_decode((string) $data['bredc_detect'], true, 3);
+                if (!is_array($selected) || !array_is_list($selected) || count($selected) > 20) {
+                    throw new \InvalidArgumentException();
+                }
+                foreach ($selected as $destination) {
+                    $rows[] = ['destination' => $destination];
+                }
+            }
+            $urls = $service->destinations($rows);
             $service->plan($event->getIsNew() ? 0 : (int) $event->getItem()->id, $owner, $urls);
             $this->pending[$key] = [
                 $owner, $urls, !empty($data['bredc_self']),
@@ -125,18 +134,6 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
             return;
         }
         $links = (new ArticleLinks($this->getDatabase()))->linked((int) $item->id);
-        $item->text = ArticleLinks::render($item->text, $links, $this->shortUrl(...));
-    }
-
-    private function shortUrl(string $alias): string
-    {
-        $items = $this->getApplication()->getMenu('site')->getItems('component', self::COMPONENT) ?: [];
-        foreach ($items as $item) {
-            if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
-                return Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='
-                    . (int) $item->id . '&code=' . $alias, false, 0, true);
-            }
-        }
-        return Uri::root() . 'index.php?option=' . self::COMPONENT . '&view=go&code=' . $alias;
+        $item->text = ArticleLinks::render($item->text, $links, fn($alias) => ArticleLinks::shortUrl($this->getApplication(), $alias));
     }
 }

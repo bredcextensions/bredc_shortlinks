@@ -6,6 +6,8 @@ defined('_JEXEC') or die;
 
 use Bredc\Component\Bredcshortlinks\Administrator\{LinkRules, LinkStore};
 use Joomla\Database\DatabaseInterface;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Uri\Uri;
 
 final class ArticleLinks
 {
@@ -113,11 +115,23 @@ final class ArticleLinks
         $this->db->setQuery('DELETE FROM #__bredcshortlinks_articles WHERE article_id=' . $article)->execute();
     }
 
+    public static function shortUrl(object $app, string $alias): string
+    {
+        $items = $app->getMenu('site')->getItems('component', 'com_bredcshortlinks') ?: [];
+        foreach ($items as $item) {
+            if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
+                return Route::link('site', 'index.php?option=com_bredcshortlinks&view=go&Itemid='
+                    . (int) $item->id . '&code=' . $alias, false, 0, true);
+            }
+        }
+        return Uri::root() . 'index.php?option=com_bredcshortlinks&view=go&code=' . $alias;
+    }
+
     public static function render(string $html, array $links, callable $route): string
     {
         // Skip markup, comments and existing links, including their text.
         $pattern = '~(?:<!--.*?-->|<(a|script|style|pre|code|textarea)\b[^>]*>.*?</\1\s*>|<(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)'
-            . '(*SKIP)(*F)|\{bredcshortlinks\s+id\s+([1-9][0-9]{0,18})\}~is';
+            . '(*SKIP)(*F)|\{bredcshortlinks\s+id\s+([1-9][0-9]{0,18})(?:\s+text=(?:"([^"{}<>]{1,240})"|&quot;([^{}<>]{1,240}?)&quot;))?\}~is';
         return preg_replace_callback($pattern, static function ($match) use ($links, $route) {
             $link = $links[$match[2]] ?? null;
             if (!$link || !$link->published || $link->blocked || !LinkRules::validAlias($link->alias)
@@ -125,7 +139,10 @@ final class ArticleLinks
                 return '';
             }
             $url = htmlspecialchars($route($link->alias), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
-            return '<a href="' . $url . '">' . $url . '</a>';
+            $text = trim(($match[3] ?? '') !== '' ? $match[3] : ($match[4] ?? ''));
+            $label = $text === '' ? $url : htmlspecialchars(html_entity_decode($text, ENT_QUOTES | ENT_HTML5, 'UTF-8'),
+                ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            return '<a href="' . $url . '">' . $label . '</a>';
         }, $html) ?? $html;
     }
 }
