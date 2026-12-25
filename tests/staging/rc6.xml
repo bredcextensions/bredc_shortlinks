@@ -6,8 +6,8 @@
     <type>package</type>
     <client>site</client>
     <version>0.3.0-RC6</version>
-    <downloads><downloadurl type="full" format="zip">https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/0555efc06badafc1ffd9dbcf175af82ce7083222/dist/pkg_bredcshortlinks-0.3.0-RC6.zip</downloadurl></downloads>
-    <sha256>3eb6823ed633ce5f4abfbda317c50845eb5b7d9049a5aace032a9fc8b9529cef</sha256>
+    <downloads><downloadurl type="full" format="zip">https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/d81fdfc342fe8e86dcdc514dd0631da185bdb2db/dist/pkg_bredcshortlinks-0.3.0-RC6.zip</downloadurl></downloads>
+    <sha256>9f94dc53e619f121c42089ffdda260904256f1e14b48dec7550aa6c2c6bf2b77</sha256>
     <tags><tag>rc</tag></tags>
     <targetplatform name="joomla" version="6\.[0-9]+"/>
   </update>
