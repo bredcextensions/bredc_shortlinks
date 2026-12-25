@@ -46,6 +46,7 @@ src/site/tmpl/links/default.php
 src/site/tmpl/links/default.xml
 src/site/tmpl/links/rows.php
 src/admin/src/Policy.php
+src/admin/src/Batch.php
 button/bredclinkbutton.xml
 button/script.php
 button/services/provider.php

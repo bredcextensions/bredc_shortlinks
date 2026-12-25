@@ -2,7 +2,7 @@
 <extension type="component" method="upgrade">
  <name>com_bredcshortlinks</name>
  <author>BREDC Extensions</author>
- <version>0.4.0-beta2</version>
+ <version>0.4.0-beta3</version>
  <copyright>Copyright (C) 2026 BREDC</copyright>
  <license>GNU General Public License version 2 or later (GPL-2.0-or-later)</license>
  <description>BREDC Shortlinks — create and manage short URLs on the frontend.</description>

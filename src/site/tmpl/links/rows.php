@@ -15,6 +15,10 @@
         ?>
         <article class="bsl-grid" aria-label="<?= $e($item->alias) ?>">
             <div class="bsl-link">
+                <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
+                    <input type="checkbox" class="form-check-input me-1" form="bsl-batch" name="selected[]" value="<?= $id ?>"
+                        aria-label="<?= $t('BATCH_PICK') ?> <?= $e($item->alias) ?>">
+                <?php endif ?>
                 <strong><?= $e($item->title) ?></strong>
                 <small><?= $t('F_'.strtoupper($item->link_state)) ?> · <?= $e(str_replace('T',' ',$policy::local($item->starts_at).' – '.$policy::local($item->ends_at))) ?></small>
                 <input readonly class="bsl-url" <?= $active ? 'data-url' : '' ?>

@@ -5,7 +5,7 @@ from xml.etree import ElementTree as ET
 
 base = Path(__file__).resolve().parents[1]
 path = Path(sys.argv[1])
-version = '0.4.0-beta2'
+version = '0.4.0-beta3'
 feed = 'https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/package-updates.xml'
 def check(ok, message):
     if not ok:
@@ -27,10 +27,10 @@ for kind, root in [('content','article-plugin'),('editors-xtd','button'),('compo
     child = unpack(io.BytesIO(outer['packages/'+items[kind]]))
     files.update({root+'/'+k:v for k,v in child.items()})
 inventory = (base/'package/files.txt').read_text().splitlines()
-check(len(files)==52 and set(files)==set(inventory),'member inventory')
+check(len(files)==53 and set(files)==set(inventory),'member inventory')
 for name, data in files.items():
     original = (base/name).read_bytes()
-    check(b'0.4.0-beta2-RC' not in data and b'Testing only.' not in data and b'Testing build.' not in data,name)
+    check(b'0.4.0-beta3-RC' not in data and b'Testing only.' not in data and b'Testing build.' not in data,name)
     if name.endswith(('bredcshortlinks.xml','bredclinkbutton.xml')):
         manifest = ET.fromstring(data)
         kind = {'package':'package','src':'component','button':'plugin','article-plugin':'plugin'}[name.split('/')[0]]
@@ -38,4 +38,4 @@ for name, data in files.items():
         expected = {'package':[feed]}
         check([e.text for e in manifest.findall('updateservers/server')] == expected.get(kind,[]), name+' registration')
     check(data==original,name)
-print('PASS verified 52 files',version,hashlib.sha256(path.read_bytes()).hexdigest())
+print('PASS verified 53 files',version,hashlib.sha256(path.read_bytes()).hexdigest())

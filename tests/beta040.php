@@ -44,7 +44,7 @@ $method->invokeArgs($model,[&$rows]);
 $expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta2') throw new RuntimeException('Unexpected name or version');
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta3') throw new RuntimeException('Unexpected name or version');
     unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');
@@ -99,3 +99,51 @@ ensure(array_values($service->linked($aid))[0]->title==='Suggested','article cre
 $tags = '{bredcshortlinks id '.$id.' text="Fjord &amp; fjell"}';
 ensure(ArticleLinks::render($tags,[$id=>$link],fn($alias)=>'https://example.org/link/'.$alias)
     === '<a href="https://example.org/link/'.$alias.'">Fjord &amp; fjell</a>', 'one level of escaping on public labels');
+
+use Bredc\Component\Bredcshortlinks\Administrator\Batch;
+$batch=new Batch($db);
+$member=new class($owner) {
+    public bool $edit=true;
+    public function __construct(public int $id) {}
+    public function authorise($right,$component) {
+        return $component==='com_bredcshortlinks' && ($right==='core.create'||($right==='core.edit.own' && $this->edit));
+    }
+};
+$admin=$app->getIdentity();
+$ids=[];
+for ($i=0;$i<14;$i++) {
+    $row=(object)['title'=>$i===0?'=1+1':'Ålesund, "Vest"','description'=>'DO NOT EXPORT',
+        'alias'=>sprintf('bulk-%02d',$i),'destination'=>'https://example.org/bulk/'.$i,'owner_id'=>$i===13?$owner+1:$owner,
+        'blocked'=>(int)($i===12),'published'=>(int)($i!==11),'created'=>gmdate('Y-m-d H:i:s')];
+    $db->insertObject('#__bredcshortlinks_links',$row,'id');
+    $ids[]=(int)$row->id;
+}
+$filters=['sort'=>'alias','status'=>'active','domain'=>'example.org','zero'=>1];
+$stream=fopen('php://temp','w+b');
+Batch::csv($stream,$store->exportRows($owner,'bulk-','',$filters),false,fn($a)=>'https://example.org/link/'.$a);
+rewind($stream);
+$bytes=stream_get_contents($stream);
+ensure(str_starts_with($bytes,"\xEF\xBB\xBF") && str_contains($bytes,"'=1+1") && str_contains($bytes,'Ålesund, ""Vest""')
+    && !str_contains($bytes,'DO NOT EXPORT') && !str_contains($bytes,'Owner ID')
+    && !str_contains($bytes,'bulk-13') && substr_count($bytes,"\r\n")===12,'filtered UTF-8 CSV across pages, formula protection and scope');
+ensure(count(iterator_to_array($store->exportRows(null,'bulk-','',$filters),false))===12,'administrator CSV scope');
+ensure(count(iterator_to_array($store->exportRows(null,'Suggested','used',[]),false))===1,'article usage export');
+[$out,$undo,$inverse]=$batch->apply($member,false,'disable',array_fill_keys([$ids[0],$ids[1],$ids[11],$ids[12],$ids[13],$id],0));
+ensure(array_values($out)===['UPDATED','UPDATED','UNCHANGED','DENIED','DENIED','DENIED'] && count($undo)===2,'mixed results including deleted, blocked and other owner');
+$store->change($owner,$ids[1],'edit','https://example.org/revised');
+ensure(array_values($batch->apply($member,false,$inverse,$undo)[0])===['UPDATED','STALE'],'conditional undo preserves later edit');
+ensure($batch->apply($member,false,$inverse,$undo)[0][$ids[0]]==='STALE','undo replay refused');
+$member->edit=false;
+ensure($batch->apply($member,false,'disable',[$ids[2]=>0])[0][$ids[2]]==='DENIED','revoked edit own');
+$member->edit=true;
+ensure($batch->apply($member,false,'block',[$ids[2]=>0])[0][$ids[2]]==='DENIED','administrator only');
+[$out,$undo,$inverse]=$batch->apply($admin,true,'block',[$ids[2]=>0,$ids[13]=>0]);
+ensure(array_values($out)===['UPDATED','UPDATED'] && $inverse==='unblock','admin block');
+ensure(array_values($batch->apply($admin,true,$inverse,$undo)[0])===['UPDATED','UPDATED'],'admin unblock');
+$store->resolve('bulk-03',true);
+ensure($batch->apply($member,false,'disable',[$ids[3]=>0])[0][$ids[3]]==='UPDATED','click does not invalidate selection');
+foreach ([['delete',[$id=>0]],['disable',[]],['enable',array_fill(1,101,0)]] as [$op,$selection]) {
+    try {$batch->apply($admin,true,$op,$selection); throw new RuntimeException('invalid operation accepted');}
+    catch (InvalidArgumentException) {}
+}
+echo "PASS no bulk delete, no empty or oversized batches\n";

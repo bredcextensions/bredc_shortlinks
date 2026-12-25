@@ -2,6 +2,24 @@
 (() => {
     'use strict';
     function init() {
+        const all = document.querySelector('.bsl [data-bsl-all]');
+        if (all) {
+            const selected = [...document.querySelectorAll('.bsl input[form="bsl-batch"]')];
+            const count = document.querySelector('.bsl [data-bsl-count]');
+            const refresh = () => {
+                const n = selected.filter(el => el.checked).length;
+                count.textContent = n + ' / ' + selected.length;
+                all.indeterminate = n > 0 && n < selected.length;
+                all.checked = n > 0 && n === selected.length;
+                all.disabled = !selected.length;
+            };
+            all.addEventListener('change', () => {
+                selected.forEach(el => { el.checked = all.checked; });
+                refresh();
+            });
+            selected.forEach(el => el.addEventListener('change', refresh));
+            refresh();
+        }
         const review = document.querySelector('.bsl [data-bsl-review]');
         if (review && review.showPopover) {
             review.showPopover();

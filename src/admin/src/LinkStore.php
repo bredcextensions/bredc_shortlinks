@@ -20,10 +20,9 @@ final class LinkStore
         return 'deleted = 0' . ($owner === null ? '' : ' AND owner_id = ' . $owner);
     }
 
-    public function listing(?int $owner, string $search, int $page, string $usage = '', array $filters = []): array
+    private function queryParts(?int $owner, string $search, string $usage, array $filters): array
     {
         $where = $this->scope($owner);
-        $size = max(1,min(100,(int)Policy::option('page_size',10)));
         $state = Policy::STATE;
         if (!empty($filters['status'])) $where .= " AND ($state)=".$this->db->quote($filters['status']);
         if ($owner === null && !empty($filters['owner'])) $where .= ' AND owner_id='.(int)$filters['owner'];
@@ -42,6 +41,23 @@ final class LinkStore
                 . ($owner === null ? " OR owner_id IN (SELECT id FROM #__users WHERE LOCATE($needle, username))" : '') . ')';
         }
         $from = ' FROM ' . self::TABLE . ' WHERE ' . $where;
+        return [$from, $order];
+    }
+
+    public function exportRows(?int $owner, string $search, string $usage, array $filters): iterable
+    {
+        [$from,$order] = $this->queryParts($owner,$search,$usage,$filters);
+        $columns = 'id, title, alias, destination, published, blocked, clicks, created, starts_at, ends_at, last_click';
+        if ($owner === null) $columns .= ', owner_id';
+        $this->db->setQuery('SELECT '.$columns.', ('.Policy::STATE.') AS link_state'.$from.' ORDER BY '.$order);
+        yield from $this->db->getIterator();
+    }
+
+    public function listing(?int $owner, string $search, int $page, string $usage = '', array $filters = []): array
+    {
+        [$from,$order] = $this->queryParts($owner,$search,$usage,$filters);
+        $state = Policy::STATE;
+        $size = max(1,min(100,(int)Policy::option('page_size',10)));
         $count = (int) $this->db->setQuery('SELECT COUNT(*)' . $from)->loadResult();
         $pages = max(1, (int) ceil($count / $size));
         $page = max(1, min($pages, $page));
@@ -125,6 +141,7 @@ final class LinkStore
         if (!$set || $id < 1) {
             return 'INVALID';
         }
+        $set .= ', edit_revision=edit_revision+1';
         if ($operation === 'delete') {
             $db=$this->db;
             $db->transactionStart(true);

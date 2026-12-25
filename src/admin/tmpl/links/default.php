@@ -73,6 +73,38 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
             <a href="<?= $e(Route::_($base, false)) ?>"><?= Text::_('JSEARCH_FILTER_CLEAR') ?></a>
         <?php endif ?>
     </form>
+    <?php if ($results) : ?>
+        <section class="alert alert-info" role="status">
+            <strong><?= $t('BATCH_RESULTS') ?> · <?= $t(strtoupper($lastAction)) ?></strong>
+            <ul class="mb-0">
+                <?php foreach ($results as $resultId=>$result) : ?>
+                    <li>#<?= (int)$resultId ?> — <?= $t('BATCH_'.$result) ?></li>
+                <?php endforeach ?>
+            </ul>
+        </section>
+    <?php endif ?>
+    <form class="bsl-row" method="post" id="bsl-batch" action="<?= $e($action) ?>">
+        <input type="hidden" name="task" value="display.batch">
+        <input type="hidden" name="pageKey" value="<?= $e($pageKey) ?>">
+        <?= HTMLHelper::_('form.token') ?>
+        <button class="btn btn-sm btn-outline-primary" name="intent" value="export"><?= $t('BATCH_EXPORT') ?> (<?= (int)$total ?>)</button>
+        <?php if ($canEdit && $items) : ?>
+            <label><input type="checkbox" data-bsl-all> <?= $t('BATCH_PAGE') ?></label>
+            <span data-bsl-count aria-live="polite">0 / <?= count($items) ?></span>
+            <select class="form-select form-select-sm w-auto" name="bulkAction" aria-label="<?= $t('BATCH_ACTION') ?>">
+                <option value=""><?= $t('BATCH_ACTION') ?></option>
+                <?php foreach ($admin ? ['enable','disable','block','unblock'] : ['enable','disable'] as $op) : ?>
+                    <option value="<?= $op ?>"><?= $t(strtoupper($op)) ?></option>
+                <?php endforeach ?>
+            </select>
+            <button class="btn btn-sm btn-primary" name="intent" value="apply"><?= $t('BATCH_APPLY') ?></button>
+        <?php endif ?>
+        <?php if ($canEdit && $undo) : ?>
+            <input type="hidden" name="undoKey" value="<?= $e($undo['key']) ?>">
+            <button class="btn btn-sm btn-outline-secondary" name="intent" value="undo"><?= $t('BATCH_UNDO') ?> (<?= count($undo['versions']) ?>) · <?= $t(strtoupper($undo['operation'])) ?></button>
+            <small><?= $t('BATCH_WINDOW') ?></small>
+        <?php endif ?>
+    </form>
     <?php if (!$items) : ?><p><?= $t('EMPTY') ?></p><?php endif ?>
     <?php if ($items) : ?>
         <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/rows.php'; ?>

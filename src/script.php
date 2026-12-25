@@ -22,7 +22,7 @@ class com_bredcshortlinksInstallerScript
         $db->setQuery($sql)->execute();
         $table = '#__bredcshortlinks_links';
         $columns = $db->getTableColumns($db->replacePrefix($table));
-        foreach (['clicks' => 'BIGINT UNSIGNED', 'blocked' => 'TINYINT', 'deleted' => 'TINYINT'] as $name => $typeName) {
+        foreach (['edit_revision' => 'BIGINT UNSIGNED', 'clicks' => 'BIGINT UNSIGNED', 'blocked' => 'TINYINT', 'deleted' => 'TINYINT'] as $name => $typeName) {
             if (!isset($columns[$name])) {
                 $db->setQuery("ALTER TABLE $table ADD COLUMN $name $typeName NOT NULL DEFAULT 0")->execute();
             }
