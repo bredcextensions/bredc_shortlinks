@@ -9,7 +9,18 @@ use Joomla\CMS\Router\Route;
 
 $e = static fn ($value) => htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
 $t = static fn ($key) => Text::_('COM_BREDCSHORTLINKS_' . $key);
-$link = static fn ($n) => Route::_($base . '&q=' . rawurlencode($search) . '&bsl_usage=' . $filter . '&p=' . $n, false);
+$policy = \Bredc\Component\Bredcshortlinks\Administrator\Policy::class;
+$metadata = static function ($row=null) use ($policy,$e,$t) { ?>
+    <label class="d-block"><?= $t('LINK_TITLE') ?><input class="form-control" name="bsl_title" maxlength="160" value="<?= $e($row->title ?? '') ?>"></label>
+    <label class="d-block"><?= $t('NOTE') ?><textarea class="form-control" name="bsl_note" maxlength="1000"><?= $e($row->description ?? '') ?></textarea></label>
+    <div class="d-flex flex-wrap gap-2 mb-2">
+    <?php foreach (['starts_at','ends_at'] as $key) : ?>
+        <label><?= $t(strtoupper($key)) ?> (<?= $e($policy::zone()->getName()) ?>)
+        <input class="form-control" type="datetime-local" step="1" name="<?= $key ?>" value="<?= $e($policy::local($row->$key ?? null)) ?>"></label>
+    <?php endforeach ?>
+    </div>
+<?php };
+$link = static fn ($n) => Route::_($base . $extra . '&q=' . rawurlencode($search) . '&bsl_usage=' . $filter . '&p=' . $n, false);
 $fields = static function ($item) use ($page, $e, $search, $filter) {
     echo '<input type="hidden" name="task" value="display.save">'
         . '<input type="hidden" name="id" value="' . (int) $item->id . '">'
@@ -43,8 +54,22 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
                 <?php endforeach ?>
             </select>
         <?php endif ?>
+        <?php foreach (['status'=>['','scheduled','active','expiring','expired','disabled','blocked'],
+            'sort'=>['','created','title','alias','clicks','expiry']] as $key=>$values) : ?>
+            <select class="form-select w-auto" name="bsl_<?= $key ?>" aria-label="<?= $t('F_'.strtoupper($key)) ?>">
+            <?php foreach ($values as $value) : ?>
+                <option value="<?= $value ?>" <?= $filters[$key]===$value?'selected':'' ?>><?= $t('F_'.strtoupper($value ?: $key)) ?></option>
+            <?php endforeach ?>
+            </select>
+        <?php endforeach ?>
+        <?php foreach (['domain'=>'text','date'=>'date','owner'=>'number','zero'=>'checkbox'] as $key=>$type) :
+            if ($key==='owner' && !$admin) continue; ?>
+            <label><?= $t('F_'.strtoupper($key)) ?>
+            <input class="<?= $key==='zero'?'form-check-input':'form-control' ?>" type="<?= $type ?>" name="bsl_<?= $key ?>"
+                value="<?= $key==='zero'?'1':$e($filters[$key]) ?>" <?= $key==='zero' && $filters[$key]?'checked':'' ?>></label>
+        <?php endforeach ?>
         <button class="btn btn-secondary"><?= Text::_('JSEARCH_FILTER_SUBMIT') ?></button>
-        <?php if ($search !== '' || $filter !== '') : ?>
+        <?php if ($extra || $search !== '' || $filter !== '') : ?>
             <a href="<?= $e(Route::_($base, false)) ?>"><?= Text::_('JSEARCH_FILTER_CLEAR') ?></a>
         <?php endif ?>
     </form>

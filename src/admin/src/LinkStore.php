@@ -20,9 +20,17 @@ final class LinkStore
         return 'deleted = 0' . ($owner === null ? '' : ' AND owner_id = ' . $owner);
     }
 
-    public function listing(?int $owner, string $search, int $page, string $usage = ''): array
+    public function listing(?int $owner, string $search, int $page, string $usage = '', array $filters = []): array
     {
         $where = $this->scope($owner);
+        $size = max(1,min(100,(int)Policy::option('page_size',10)));
+        $state = Policy::STATE;
+        if (!empty($filters['status'])) $where .= " AND ($state)=".$this->db->quote($filters['status']);
+        if ($owner === null && !empty($filters['owner'])) $where .= ' AND owner_id='.(int)$filters['owner'];
+        if (!empty($filters['zero'])) $where .= ' AND clicks=0';
+        if (!empty($filters['date'])) $where .= ' AND DATE(created)='.$this->db->quote($filters['date']);
+        if (!empty($filters['domain'])) $where .= " AND SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(SUBSTRING_INDEX(destination,'//',-1),'/',1),':',1),'?',1),'#',1)=".$this->db->quote($filters['domain']);
+        $order = ['title'=>'title, id DESC','clicks'=>'clicks DESC, id DESC','alias'=>'alias','expiry'=>'ends_at IS NULL, ends_at, id DESC','created'=>'created DESC, id DESC'][$filters['sort'] ?? ''] ?? 'id DESC';
         if ($owner === null && in_array($usage, ['used', 'unused'], true)) {
             $where .= ($usage === 'unused' ? ' AND NOT' : ' AND') . ' EXISTS (
                 SELECT 1 FROM #__bredcshortlinks_articles a JOIN #__content c ON c.id=a.article_id
@@ -30,19 +38,28 @@ final class LinkStore
         }
         if ($search !== '') {
             $needle = $this->db->quote($search);
-            $where .= " AND (LOCATE($needle, alias) OR LOCATE($needle, destination))";
+            $where .= " AND (LOCATE($needle, alias) OR LOCATE($needle, destination) OR LOCATE($needle,title)"
+                . ($owner === null ? " OR owner_id IN (SELECT id FROM #__users WHERE LOCATE($needle, username))" : '') . ')';
         }
         $from = ' FROM ' . self::TABLE . ' WHERE ' . $where;
         $count = (int) $this->db->setQuery('SELECT COUNT(*)' . $from)->loadResult();
-        $pages = max(1, (int) ceil($count / self::PAGE_SIZE));
+        $pages = max(1, (int) ceil($count / $size));
         $page = max(1, min($pages, $page));
-        $select = 'SELECT *';
+        $select = "SELECT *, ($state) AS link_state";
         if ($owner === null) {
             $select .= ', (SELECT u.username FROM #__users AS u WHERE u.id = '
                 . self::TABLE . '.owner_id) AS owner_username';
         }
-        $items = $this->db->setQuery($select . $from . ' ORDER BY id DESC',
-            ($page - 1) * self::PAGE_SIZE, self::PAGE_SIZE)->loadObjectList();
+        $items = $this->db->setQuery($select . $from . " ORDER BY $order",
+            ($page - 1) * $size, $size)->loadObjectList();
+        if ($items) {
+            $ids = implode(',', array_map('intval', array_column($items,'id')));
+            $days = $this->db->setQuery("SELECT link_id,DATEDIFF(UTC_DATE(),day_utc) age,hits FROM #__bredcshortlinks_daily
+                WHERE link_id IN ($ids) AND day_utc>UTC_DATE()-INTERVAL 30 DAY")->loadObjectList();
+            $stats = [];
+            foreach ($days as $day) $stats[$day->link_id][$day->age] = (int)$day->hits;
+            foreach ($items as $item) $item->days = ($stats[$item->id] ?? []) + array_fill(0,30,0);
+        }
         return [$items, $count, $page, $pages];
     }
 
@@ -51,22 +68,31 @@ final class LinkStore
         if (!LinkRules::validAlias($alias)) {
             return null;
         }
-        $where = ' WHERE published = 1 AND blocked = 0 AND deleted = 0 AND alias = ' . $this->db->quote($alias);
-        $url = $this->db->setQuery('SELECT destination FROM ' . self::TABLE . $where)->loadResult();
-        if (!is_string($url) || !LinkRules::validUrl($url)) {
-            return null;
-        }
-        if ($count) {
-            $this->db->setQuery('UPDATE ' . self::TABLE . ' SET clicks = clicks + 1' . $where
-                . ' AND destination = ' . $this->db->quote($url))->execute();
-            if (!$this->db->getAffectedRows()) {
-                return null;
+        $db = $this->db;
+        $where = ' WHERE published=1 AND blocked=0 AND deleted=0 AND (starts_at IS NULL OR starts_at<=UTC_TIMESTAMP())
+            AND (ends_at IS NULL OR ends_at>UTC_TIMESTAMP()) AND alias='.$db->quote($alias);
+        if ($count) $db->transactionStart(true);
+        try {
+            $row = $db->setQuery('SELECT id,destination FROM '.self::TABLE.$where.($count?' FOR UPDATE':''))->loadObject();
+            $url = $row && LinkRules::validUrl($row->destination) ? $row->destination : null;
+            if ($url && $count) {
+                $id = (int)$row->id;
+                $db->setQuery('UPDATE '.self::TABLE." SET clicks=clicks+1,last_click=UTC_TIMESTAMP() WHERE id=$id")->execute();
+                $db->setQuery("INSERT INTO #__bredcshortlinks_daily (link_id,day_utc,hits)
+                    SELECT id,DATE(last_click),1 FROM #__bredcshortlinks_links WHERE id=$id
+                    ON DUPLICATE KEY UPDATE hits=hits+1")->execute();
+                $keep = max(30,min(3650,(int)Policy::option('history',365)));
+                $db->setQuery("DELETE FROM #__bredcshortlinks_daily WHERE day_utc<=UTC_DATE()-INTERVAL $keep DAY LIMIT 500")->execute();
             }
+            if ($count) $db->transactionCommit(true);
+            return $url;
+        } catch (\Throwable $error) {
+            if ($count) $db->transactionRollback(true);
+            throw $error;
         }
-        return $url;
     }
 
-    public function change(?int $owner, int $id, string $operation, string $url): string
+    public function change(?int $owner, int $id, string $operation, string $url, array $meta=[]): string
     {
         $where = ' WHERE id = ' . $id . ' AND ' . $this->scope($owner);
         if ($owner !== null) {
@@ -77,11 +103,16 @@ final class LinkStore
             'unblock' => $owner === null ? 'blocked = 0' : null,
             'enable' => 'published = 1',
             'disable' => 'published = 0',
-            'edit' => LinkRules::validUrl($url) ? 'destination = ' . $this->db->quote($url) : null,
+            'edit' => Policy::allowed($url) ? 'destination = ' . $this->db->quote($url) : null,
             // Retain the alias to prevent a previously shared address being reassigned.
-            'delete' => "deleted = 1, published = 0, destination = '', clicks = 0, owner_id = 0",
+            'delete' => "deleted = 1, published = 0, destination = '', clicks = 0, title=NULL, description=NULL, starts_at=NULL, ends_at=NULL, last_click=NULL",
             default => null,
         };
+        if ($set && $operation === 'edit') {
+            foreach (['title','description','starts_at','ends_at'] as $key) {
+                if (array_key_exists($key,$meta)) $set .= ", $key=".($meta[$key] === null ? 'NULL' : $this->db->quote($meta[$key]));
+            }
+        }
         if (!$set || $id < 1) {
             return 'INVALID';
         }
@@ -89,15 +120,35 @@ final class LinkStore
         return $this->db->getAffectedRows() ? 'UPDATED' : 'UNCHANGED';
     }
 
-    public function create(int $owner, string $url, string $custom): string
+    public function create(int $owner, string $url, string $custom, array $meta=[]): string
+    {
+        $db = $this->db;
+        $db->transactionStart(true);
+        try {
+            $result = 'INVALID';
+            if ($db->setQuery("SELECT id FROM #__users WHERE id=$owner FOR UPDATE")->loadResult()
+                && Policy::capacity($db,$owner) && Policy::allowed($url)) {
+                $result = $this->insert($owner,$url,$custom,$meta);
+            }
+            $db->transactionCommit(true);
+            return $result;
+        } catch (\Throwable $e) {
+            $db->transactionRollback(true);
+            throw $e;
+        }
+    }
+
+    private function insert(int $owner,string $url,string $custom,array $meta): string
     {
         if ($owner < 1 || !LinkRules::validUrl($url) || ($custom !== '' && !LinkRules::validAlias($custom))) {
             return 'INVALID';
         }
         for ($i = 0; $i < 3; $i++) {
-            $alias = $custom ?: bin2hex(random_bytes(4));
+            $length = max(3,min(48,(int)Policy::option('generated',8)));
+            $alias = $custom ?: substr(bin2hex(random_bytes(24)),0,$length);
+            if (in_array($alias,Policy::words('reserved'),true)) continue;
             $row = (object) ['owner_id' => $owner, 'alias' => $alias,
-                'destination' => $url, 'created' => gmdate('Y-m-d H:i:s')];
+                'destination' => $url, 'created' => gmdate('Y-m-d H:i:s'), ...array_intersect_key($meta,array_flip(['title','description','starts_at','ends_at']))];
             try {
                 $this->db->insertObject(self::TABLE, $row);
                 return 'SAVED';

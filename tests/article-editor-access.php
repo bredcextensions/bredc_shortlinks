@@ -19,7 +19,7 @@ namespace Joomla\CMS\Event\Model {
     class PrepareFormEvent {
         public bool $loaded = false;
         public function getForm() { return $this; }
-        public function getName() { return 'com_content.article'; }
+        public function getName() { return self::$context; } public static string $context='com_content.article';
         public function loadFile($path, $reset) { return $this->loaded = true; }
     }
 }
@@ -28,6 +28,7 @@ namespace {
     define('JPATH_PLUGINS', __DIR__);
     require __DIR__ . '/../article-plugin/src/Extension/Bredcshortlinks.php';
     foreach (['site', 'administrator'] as $client) {
+        foreach (["com_content.article","com_content.form"] as $context) { \Joomla\CMS\Event\Model\PrepareFormEvent::$context=$context;
         foreach ([[0,false,false], [32,false,false], [32,true,true]] as [$id,$create,$expected]) {
             $app = new class($client,$id,$create) {
                 public function __construct(private string $client, public int $id, private bool $create) {}
@@ -42,6 +43,7 @@ namespace {
             if ($event->loaded !== $expected) throw new \RuntimeException('Incorrect tab visibility');
             echo "PASS $client id=$id create=" . (int) $create . PHP_EOL;
         }
+    }
     }
     $languages = [];
     foreach (['en-GB','nb-NO'] as $locale) {

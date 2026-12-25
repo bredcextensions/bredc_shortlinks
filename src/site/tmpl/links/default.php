@@ -7,6 +7,7 @@
     <label for="bredc-alias"><?= $t('ALIAS') ?></label>
     <input id="bredc-alias" class="form-control" name="alias" maxlength="48" pattern="[a-z0-9][a-z0-9\-]{2,47}" aria-describedby="bredc-help">
     <small id="bredc-help"><?= $t('HELP') ?></small>
+    <?php $metadata(); ?>
     <button class="btn btn-primary d-block mt-2" name="task" value="display.save"><?= $t('CREATE') ?></button>
     <?= \Joomla\CMS\HTML\HTMLHelper::_('form.token') ?>
 </form>

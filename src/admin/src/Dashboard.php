@@ -70,7 +70,13 @@ trait Dashboard
         if (!in_array($filter, ['used', 'unused'], true)) {
             $filter = '';
         }
-        [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1), $filter);
+        $filters = [];
+        foreach (['status','sort','owner','zero','date','domain'] as $key) {
+            $filters[$key] = trim($this->input->getString('bsl_'.$key,''));
+        }
+        $extra = http_build_query(array_filter($filters), '', '&');
+        $extra = $extra ? '&bsl_'.str_replace('&','&bsl_',$extra) : '';
+        [$items, $total, $page, $pages] = $this->store()->listing($owner, $search, $this->input->getInt('p', 1), $filter, $filters);
         // Fetch the current page's article associations in one query, only in administrator.
         $review = $hasUsage && $canDelete ? $this->input->getInt('bsl_review', 0) : 0;
         $usage = $seen = $pasted = [];
@@ -103,7 +109,7 @@ trait Dashboard
         $base = $this->baseUrl();
         $action = Uri::base() . $base;
         $wa = $this->app->getDocument()->getWebAssetManager();
-        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=08');
+        $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=0401');
         $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
         $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=10', [],
             ['defer' => true], ['bredc.qr']);
@@ -117,8 +123,14 @@ trait Dashboard
         $post = $this->input->post;
         $operation = $post->getCmd('operation', 'create');
         $url = trim($post->getString('destination', ''));
+        try {
+            $meta = in_array($operation,['create','edit'],true) ? Policy::metadata($post) : [];
+        } catch (\InvalidArgumentException) {
+            $this->setRedirect(Route::_($this->baseUrl(),false),Text::_('COM_BREDCSHORTLINKS_INVALID'),'warning');
+            return;
+        }
         if ($operation === 'create' && $owner !== null) {
-            $message = $this->store()->create($owner, $url, trim($post->getString('alias', '')));
+            $message = $this->store()->create($owner, $url, trim($post->getString('alias', '')), $meta);
         } else {
             $permission = $operation === 'delete' ? 'core.delete' : 'core.edit.own';
             if ($owner !== null && !$this->app->getIdentity()->authorise($permission, self::COMPONENT)) {
@@ -127,7 +139,7 @@ trait Dashboard
             if ($operation === 'delete' && $post->getInt('confirm') !== 1) {
                 throw new \RuntimeException(Text::_('JERROR_ALERTNOAUTHOR'), 403);
             }
-            $message = $this->store()->change($owner, $post->getInt('id'), $operation, $url);
+            $message = $this->store()->change($owner, $post->getInt('id'), $operation, $url, $meta);
         }
         $params = $operation === 'create' ? '' : '&p=' . $post->getInt('p', 1) . '&q=' . rawurlencode($post->getString('q', ''));
         if ($owner === null) {

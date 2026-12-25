@@ -3,6 +3,7 @@
 namespace Bredc\Plugin\Content\Bredcshortlinks\Field;
 
 defined('_JEXEC') or die;
+use Bredc\Component\Bredcshortlinks\Administrator\Policy;
 
 use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
 use Joomla\CMS\Factory;
@@ -31,9 +32,9 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-RC11.1'], ['type' => 'module'], ['editors']
+            ['version' => '0.4.0-beta1.1'], ['type' => 'module'], ['editors']
         );
-        $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
+        $label = static fn(string $key) => htmlspecialchars(str_replace('20',(string)Policy::limit(),Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key)), ENT_QUOTES);
         $language = (string) $this->form->getValue('language');
         $samples = ArticleLinks::routes(Factory::getApplication(), 'bredc-route-sample', $language);
         $html = '<div data-bredc-editor data-samples="' . htmlspecialchars(json_encode($samples, JSON_THROW_ON_ERROR), ENT_QUOTES) . '" data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
@@ -42,6 +43,19 @@ final class LinkedField extends FormField
             . '<div class="alert alert-warning text-break" role="alert" hidden data-broken></div><button type="button" class="btn btn-sm btn-secondary" data-scan>'
             . $label('SCAN') . '</button><div class="my-2 text-break" data-found data-empty="' . $label('NONE')
             . '" data-help="' . $label('SELECT') . '" data-error="' . $label('SCAN_ERROR') . '"></div>';
+        $db = Factory::getContainer()->get(DatabaseInterface::class);
+        $owner = (int)Factory::getApplication()->getIdentity()->id;
+        $choices = $db->setQuery("SELECT id,title,alias,destination,ends_at FROM #__bredcshortlinks_links
+            WHERE owner_id=$owner AND deleted=0 AND published=1 AND blocked=0
+            AND (ends_at IS NULL OR ends_at>UTC_TIMESTAMP()) ORDER BY title,alias")->loadObjectList();
+        $html .= '<section data-picker data-max="'.Policy::limit().'"><label>'.$label('PICK')
+            .'<input class="form-control" type="search" data-find></label><div class="overflow-auto" style="max-height:14rem">';
+        foreach ($choices as $choice) {
+            if (isset($links[$choice->id])) continue;
+            $html .= '<label class="d-block text-break"><input type="checkbox" data-pick value="'.(int)$choice->id.'"> '
+                .htmlspecialchars($choice->title.' · '.$choice->alias.' → '.$choice->destination.' · '.Policy::local($choice->ends_at), ENT_QUOTES).'</label>';
+        }
+        $html .= '</div></section>';
         if (!$links) {
             return $html . $label('EMPTY') . '</div>';
         }
@@ -57,11 +71,16 @@ final class LinkedField extends FormField
             . '<div role="status" data-feedback></div></div><ul class="list-unstyled">';
         foreach ($links as $link) {
             $short = ArticleLinks::shortUrl(Factory::getApplication(), $link->alias, $language);
-            $active = empty($link->deleted) && $link->published && !$link->blocked;
+            $active = Policy::available($link);
             $html .= '<li data-id="' . (int) $link->id . '" data-state="' . ($active ? 'active' : (!empty($link->deleted) ? 'deleted' : 'disabled'))
                 . '" data-blocked="' . (int) $link->blocked . '" data-route="' . htmlspecialchars($short, ENT_QUOTES) . '" class="mb-2 text-break" data-linked-url="' . htmlspecialchars($link->destination, ENT_QUOTES) . '"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
                 . '</strong> &rarr; ' . htmlspecialchars($link->destination, ENT_QUOTES);
             $html .= '<div class="small fw-bold">' . $label('CLICKS') . ' · ' . (int) $link->clicks . '</div>';
+            $html .= '<small>'.htmlspecialchars($link->title ?? '',ENT_QUOTES).' · '.$label('UNTIL').' '
+                .htmlspecialchars(Policy::local($link->ends_at) ?: '—',ENT_QUOTES).' · '.$label('USES').' <span data-uses>0</span></small>';
+            if (!$link->published && !$link->blocked && empty($link->deleted) && empty($link->ends_at) && empty($link->starts_at)) {
+                $html .= '<button type="button" class="btn btn-sm btn-secondary" data-fix>'.$label('FIX').'</button>';
+            }
             if ($active) {
                 $html .= '<label class="d-block">' . $label('ANCHOR')
                     . '<input class="form-control form-control-sm" data-anchor maxlength="120"></label>';

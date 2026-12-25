@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 // Inspect inert markup. Resolve article-relative hrefs against Joomla's public root,
 // never the administrator URL. Only replace exact matches after an explicit click.
-function inspectArticle(html, root, replace = null) {
+function inspectArticle(html, root, replace = null, fix = null) {
   const template = document.createElement('template');
   template.innerHTML = html;
   const doc = template.content;
@@ -36,6 +36,11 @@ function inspectArticle(html, root, replace = null) {
     if (node.parentElement?.closest(ignored + ',a')) continue;
     const text = node.data.replace(/\{bredcshortlinks\s+id\s+(\d+)[^{}]*\}|https?:\/\/[^\s<>"'{}]+/gi, (token, id) => {
       if (id) {
+        if (fix && id === fix.dataset.id) {
+          changed++;
+          counts.set(token, (counts.get(token) || 0) + 1);
+          return fix.dataset.linkedUrl;
+        }
         tags.add(id);
         return token;
       }
@@ -54,6 +59,7 @@ function collect(container, html) {
   const repairs = [];
   for (const row of container.querySelectorAll('[data-linked-url]')) {
     const { linkedUrl, route, id, state } = row.dataset;
+    row.querySelector('[data-uses]').textContent = [urls.has(route),tags.has(id)].filter(Boolean).length;
     const used = urls.has(route) || tags.has(id);
     if (used && state !== 'active') broken.add('#' + id);
     if (used && state === 'disabled' && row.dataset.blocked === '0') {
@@ -126,7 +132,7 @@ function scan(container, initial = false) {
     limit.setAttribute('role', 'status');
     const update = () => {
       const values = Array.from(result.querySelectorAll('input:checked'), el => el.value);
-      limit.textContent = values.length > 20 ? container.dataset.limit : '';
+      limit.textContent = values.length > Number(container.querySelector("[data-picker]").dataset.max) ? container.dataset.limit : '';
       hidden.value = values.length ? JSON.stringify(values) : '';
     };
     result.replaceChildren(found.length ? result.dataset.help : result.dataset.empty);
@@ -198,6 +204,7 @@ function showContent(area, editor) {
 
 function selection(container, single) {
   const rows = single ? [single] : Array.from(container.querySelectorAll('[data-choose]:checked'), el => el.closest('li'));
+  if (single?.querySelector('[data-fix]')) return single.querySelector('[name$="[]"]')?.checked ? [] : rows;
   return rows.filter(row => row.dataset.state === 'active' && !row.querySelector('[name$="[]"]')?.checked);
 }
 
@@ -242,7 +249,13 @@ async function reviewAction(container, button) {
     const single = button.closest('li');
     const rows = selection(container, single);
     const replacements = new Map(rows.map(row => [row.dataset.linkedUrl, row.dataset.route]));
-    const result = inspectArticle(current, container.dataset.root, replacements);
+    const fix = button.hasAttribute('data-fix') && rows[0];
+    if (fix) {
+      replacements.clear();
+      replacements.set(fix.dataset.route, fix.dataset.linkedUrl);
+    }
+    const result = inspectArticle(current, container.dataset.root, replacements, fix);
+    if (fix) for (const key of result.counts.keys()) replacements.set(key, fix.dataset.linkedUrl);
     if (!result.changed) {
       feedback.textContent = container.dataset.noMatch;
       return;
@@ -268,7 +281,7 @@ document.addEventListener('click', async event => {
   const button = event.target.closest('[data-bredc-editor] button');
   if (!button) return;
   const container = button.closest('[data-bredc-editor]');
-  if (button.matches('[data-preview],[data-apply],[data-cancel],[data-undo],[data-tag-action="REPLACE"]')) {
+  if (button.matches('[data-fix],[data-preview],[data-apply],[data-cancel],[data-undo],[data-tag-action="REPLACE"]')) {
     try {
       await reviewAction(container, button);
     } catch {
@@ -288,7 +301,13 @@ document.addEventListener('click', async event => {
       const { JoomlaEditor } = await import('editor-api');
       const editor = JoomlaEditor.get(area.id);
       const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
-      editor.replaceSelection(area.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
+      const label = row.querySelector('[data-anchor]').value.trim();
+      if (label && button.dataset.tagAction === 'INSERT_URL') {
+        const a = document.createElement('a');
+        a.href = value;
+        a.textContent = label;
+        editor.replaceSelection(a.outerHTML);
+      } else editor.replaceSelection(area.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
       showContent(area, editor);
     }
     status.textContent = button.dataset.success;
@@ -297,3 +316,25 @@ document.addEventListener('click', async event => {
     status.textContent = button.dataset.failure;
   }
 });
+
+for (const picker of document.querySelectorAll('[data-picker]')) {
+  const form = picker.closest('form');
+  const field = form.querySelector('[name="jform[bredc_attach]"]');
+  const suggestion = form.querySelector('[name="jform[bredc_suggestion]"]');
+  const title = form.querySelector('[name="jform[title]"]');
+  if (suggestion && title && !suggestion.value) {
+    const suggest = () => { suggestion.value = title.value.slice(0,160); };
+    suggest();
+    title.addEventListener('input', suggest);
+    suggestion.addEventListener('input', () => title.removeEventListener('input',suggest), {once:true});
+  }
+  const choices = [...picker.querySelectorAll('[data-pick]')];
+  picker.querySelector('[data-find]').addEventListener('input', event => {
+    for (const input of choices) input.parentElement.hidden =
+      !input.parentElement.textContent.toLowerCase().includes(event.target.value.trim().toLowerCase());
+  });
+  picker.addEventListener('change', () => {
+    const ids = choices.filter(input => input.checked).map(input => Number(input.value));
+    field.value = ids.length ? JSON.stringify(ids) : '';
+  });
+}
