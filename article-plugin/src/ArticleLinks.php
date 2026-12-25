@@ -1,0 +1,121 @@
+<?php
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace Bredc\Plugin\Content\Bredcshortlinks;
+
+defined('_JEXEC') or die;
+
+use Bredc\Component\Bredcshortlinks\Administrator\{LinkRules, LinkStore};
+use Joomla\Database\DatabaseInterface;
+
+final class ArticleLinks
+{
+    public function __construct(private DatabaseInterface $db) {}
+
+    public function linked(int $article): array
+    {
+        return $this->db->setQuery('SELECT l.* FROM #__bredcshortlinks_links l
+            JOIN #__bredcshortlinks_articles a ON a.link_id=l.id
+            WHERE l.deleted=0 AND a.article_id=' . $article . ' ORDER BY l.id')->loadObjectList('id');
+    }
+
+    public function destinations(array $rows): array
+    {
+        if (count($rows) > 20) {
+            throw new \InvalidArgumentException();
+        }
+        $result = [];
+        foreach ($rows as $row) {
+            if (!is_array($row) || !is_string($row['destination'] ?? '') || !is_string($row['alias'] ?? '')) {
+                throw new \InvalidArgumentException();
+            }
+            $url = trim($row['destination'] ?? '');
+            $alias = trim($row['alias'] ?? '');
+            if ($url === '' && $alias === '') {
+                continue;
+            }
+            if (!LinkRules::validUrl($url) || ($alias !== '' && !LinkRules::validAlias($alias))
+                || (!empty($result[$url]) && $alias !== '' && $result[$url] !== $alias)) {
+                throw new \InvalidArgumentException();
+            }
+            $result[$url] = $alias ?: ($result[$url] ?? '');
+        }
+        return $result;
+    }
+
+    // Recheck the plan under locks once Joomla has assigned the article ID.
+    public function plan(int $article, int $owner, array $urls): array
+    {
+        $attached = [];
+        foreach ($article ? $this->linked($article) : [] as $link) {
+            $attached[$link->destination] = $link;
+        }
+        $pending = $aliases = [];
+        foreach ($urls as $url => $alias) {
+            $link = $attached[$url] ?? $this->db->setQuery('SELECT id, alias FROM #__bredcshortlinks_links
+                WHERE deleted=0 AND owner_id=' . $owner . ' AND BINARY destination=' . $this->db->quote($url)
+                . ' ORDER BY id LIMIT 1')->loadObject();
+            if ($alias !== '' && (isset($aliases[$alias]) || ($link ? $link->alias !== $alias :
+                $this->db->setQuery('SELECT id FROM #__bredcshortlinks_links WHERE alias=' . $this->db->quote($alias))->loadResult()))) {
+                throw new \InvalidArgumentException();
+            }
+            $aliases[$alias] = true;
+            if (!isset($attached[$url])) {
+                $pending[$url] = (int) ($link->id ?? 0);
+            }
+        }
+        return $pending;
+    }
+
+    public function save(int $article, int $owner, array $urls): void
+    {
+        if ($article < 1 || $owner < 1) {
+            throw new \InvalidArgumentException();
+        }
+        $db = $this->db;
+        $db->transactionStart(true);
+        try {
+            foreach (['#__content' => $article, '#__users' => $owner] as $table => $id) {
+                if (!$db->setQuery("SELECT id FROM $table WHERE id=$id FOR UPDATE")->loadResult()) {
+                    throw new \RuntimeException();
+                }
+            }
+            foreach ($this->plan($article, $owner, $urls) as $url => $id) {
+                if (!$id) {
+                    if ((new LinkStore($db))->create($owner, $url, $urls[$url]) !== 'SAVED') {
+                        throw new \RuntimeException();
+                    }
+                    $id = (int) $db->insertid();
+                }
+                $pair = (object) ['article_id' => $article, 'link_id' => $id];
+                if (!$id || !$db->insertObject('#__bredcshortlinks_articles', $pair)) {
+                    throw new \RuntimeException();
+                }
+            }
+            $db->transactionCommit(true);
+        } catch (\Throwable $error) {
+            $db->transactionRollback(true);
+            throw $error;
+        }
+    }
+
+    public function detach(int $article): void
+    {
+        $this->db->setQuery('DELETE FROM #__bredcshortlinks_articles WHERE article_id=' . $article)->execute();
+    }
+
+    public static function render(string $html, array $links, callable $route): string
+    {
+        // Skip markup, comments and existing links, including their text.
+        $pattern = '~(?:<!--.*?-->|<(a|script|style|pre|code|textarea)\b[^>]*>.*?</\1\s*>|<(?:"[^"]*"|\'[^\']*\'|[^\'">])*>)'
+            . '(*SKIP)(*F)|\{bredcshortlinks\s+id\s+([1-9][0-9]{0,18})\}~is';
+        return preg_replace_callback($pattern, static function ($match) use ($links, $route) {
+            $link = $links[$match[2]] ?? null;
+            if (!$link || !$link->published || $link->blocked || !LinkRules::validAlias($link->alias)
+                || !LinkRules::validUrl($link->destination)) {
+                return '';
+            }
+            $url = htmlspecialchars($route($link->alias), ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+            return '<a href="' . $url . '">' . $url . '</a>';
+        }, $html) ?? $html;
+    }
+}

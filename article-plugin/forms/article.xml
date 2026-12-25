@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<form>
+ <fieldset name="bredcshortlinks" label="PLG_CONTENT_BREDCSHORTLINKS_TAB" addfieldprefix="Bredc\Plugin\Content\Bredcshortlinks\Field">
+  <field name="bredc_saved" type="Linked" label="PLG_CONTENT_BREDCSHORTLINKS_SAVED" filter="unset" />
+  <field name="bredc_self" type="checkbox" label="PLG_CONTENT_BREDCSHORTLINKS_SELF" value="1" default="0" filter="integer" />
+  <field name="bredc_new" type="subform" label="PLG_CONTENT_BREDCSHORTLINKS_NEW" description="PLG_CONTENT_BREDCSHORTLINKS_HELP" multiple="true" min="0" max="20" layout="joomla.form.field.subform.repeatable-table" formsource="plugins/content/bredcshortlinks/forms/row.xml" />
+ </fieldset>
+</form>

@@ -1,0 +1,134 @@
+<?php
+// SPDX-License-Identifier: GPL-2.0-or-later
+namespace Bredc\Plugin\Content\Bredcshortlinks\Extension;
+
+defined('_JEXEC') or die;
+
+use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
+use Joomla\CMS\Component\ComponentHelper;
+use Joomla\CMS\Event\Content\ContentPrepareEvent;
+use Joomla\CMS\Event\Model\{PrepareFormEvent, BeforeSaveEvent, AfterSaveEvent, AfterDeleteEvent};
+use Joomla\CMS\Language\Text;
+use Joomla\CMS\Plugin\CMSPlugin;
+use Joomla\CMS\Router\Route;
+use Joomla\CMS\Uri\Uri;
+use Joomla\Database\DatabaseAwareTrait;
+use Joomla\Event\SubscriberInterface;
+
+final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
+{
+    use DatabaseAwareTrait;
+
+    private const COMPONENT = 'com_bredcshortlinks';
+    private const FORMS = ['com_content.article', 'com_content.form'];
+    private array $pending = [];
+
+    public static function getSubscribedEvents(): array
+    {
+        return [
+            'onContentPrepareForm' => 'prepareForm',
+            'onContentBeforeSave' => 'beforeSave',
+            'onContentAfterSave' => 'afterSave',
+            'onContentAfterDelete' => 'afterDelete',
+            'onContentPrepare' => 'prepareText',
+        ];
+    }
+
+    private function allowed(string $context): bool
+    {
+        $app = $this->getApplication();
+        return in_array($context, self::FORMS, true)
+            && ($app->isClient('site') || $app->isClient('administrator'))
+            && ComponentHelper::isEnabled(self::COMPONENT)
+            && $app->getIdentity()->id
+            && $app->getIdentity()->authorise('core.create', self::COMPONENT);
+    }
+
+    public function prepareForm(PrepareFormEvent $event): void
+    {
+        $form = $event->getForm();
+        if ($this->allowed($form->getName())) {
+            $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
+            $form->loadFile(dirname(__DIR__, 2) . '/forms/article.xml', false);
+        }
+    }
+
+    private function warn(string $key): void
+    {
+        $this->loadLanguage('plg_content_bredcshortlinks', JPATH_PLUGINS . '/content/bredcshortlinks');
+        $this->getApplication()->enqueueMessage(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), 'warning');
+    }
+
+    public function beforeSave(BeforeSaveEvent $event): void
+    {
+        $key = spl_object_id($event->getItem());
+        unset($this->pending[$key]);
+        $data = $event->getData();
+        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_self']))
+            || !$this->allowed($event->getContext())) {
+            return;
+        }
+        // Joomla's article controller has already authorised this save.
+        $owner = (int) $this->getApplication()->getIdentity()->id;
+        try {
+            $service = new ArticleLinks($this->getDatabase());
+            $urls = $service->destinations($data['bredc_new'] ?? []);
+            $service->plan($event->getIsNew() ? 0 : (int) $event->getItem()->id, $owner, $urls);
+            $this->pending[$key] = [$owner, $urls, !empty($data['bredc_self'])];
+        } catch (\Throwable $error) {
+            $this->warn($error instanceof \InvalidArgumentException ? 'INVALID' : 'UNAVAILABLE');
+            $event->addResult(false);
+        }
+    }
+
+    public function afterSave(AfterSaveEvent $event): void
+    {
+        $key = spl_object_id($event->getItem());
+        if (!isset($this->pending[$key]) || !$this->allowed($event->getContext())) {
+            return;
+        }
+        [$owner, $urls, $self] = $this->pending[$key];
+        unset($this->pending[$key]);
+        $id = (int) $event->getItem()->id;
+        if ($self) {
+            $urls[Uri::root() . 'index.php?option=com_content&view=article&id=' . $id] ??= '';
+        }
+        try {
+            (new ArticleLinks($this->getDatabase()))->save($id, $owner, $urls);
+        } catch (\Throwable) {
+            $this->warn('FAILED');
+        }
+    }
+
+    public function afterDelete(AfterDeleteEvent $event): void
+    {
+        if (in_array($event->getContext(), self::FORMS, true)) {
+            (new ArticleLinks($this->getDatabase()))->detach((int) $event->getItem()->id);
+        }
+    }
+
+    public function prepareText(ContentPrepareEvent $event): void
+    {
+        $item = $event->getItem();
+        if (!$this->getApplication()->isClient('site')
+            || !in_array($event->getContext(), ['com_content.article', 'com_content.category', 'com_content.featured'], true)
+            || empty($item->id) || stripos($item->text ?? '', '{bredcshortlinks') === false
+            || !ComponentHelper::isEnabled(self::COMPONENT)) {
+            return;
+        }
+        $links = (new ArticleLinks($this->getDatabase()))->linked((int) $item->id);
+        $item->text = ArticleLinks::render($item->text, $links, $this->shortUrl(...));
+    }
+
+    private function shortUrl(string $alias): string
+    {
+        $items = $this->getApplication()->getMenu('site')->getItems('component', self::COMPONENT) ?: [];
+        foreach ($items as $item) {
+            if (($item->query['view'] ?? '') === 'go' && (int) $item->access === 1) {
+                return Route::link('site', 'index.php?option=' . self::COMPONENT . '&view=go&Itemid='
+                    . (int) $item->id . '&code=' . $alias, false, 0, true);
+            }
+        }
+        return Uri::root() . 'index.php?option=' . self::COMPONENT . '&view=go&code=' . $alias;
+    }
+}
