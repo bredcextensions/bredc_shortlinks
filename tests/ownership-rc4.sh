@@ -1,0 +1,71 @@
+#!/bin/bash
+set -euo pipefail
+[[ "$PWD" == "$RUNNER_TEMP/site" && "$GITHUB_ACTIONS" == true ]]
+sql() { mysql -uroot -proot jtest -Nse "$1"; }
+owners() {
+  sql "SELECT GROUP_CONCAT(e.element ORDER BY e.element) FROM qa_update_sites_extensions x JOIN qa_extensions e USING(extension_id) JOIN qa_update_sites s USING(update_site_id) WHERE e.element IN ('pkg_bredcshortlinks','com_bredcshortlinks') AND s.enabled=1"
+}
+test "$(owners)" = com_bredcshortlinks
+cp -a . ../original
+mysqldump -h "${MYSQL_HOST:-localhost}" --column-statistics=0 -uroot -proot --no-tablespaces jtest > ../original.sql
+python "$GITHUB_WORKSPACE/tests/stage-rc4.py" "$1"
+python -m http.server 8784 --bind 127.0.0.1 --directory ../rc4-web > ../rc4-http.log 2>&1 &
+pid=$!
+trap 'kill "$pid"; cat "$RUNNER_TEMP/rc4-http.log"' EXIT
+legacy=https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml
+feed=http://127.0.0.1:8784
+restore() {
+  cd "$RUNNER_TEMP"
+  mv site "used-$1"
+  cp -a original site
+  mysql -uroot -proot jtest < original.sql
+  cd site
+  test "$(owners)" = com_bredcshortlinks
+  test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 17
+  if [[ "$origin" == RC3 ]]; then
+    grep -q '0.3.0-RC3' administrator/manifests/packages/pkg_bredcshortlinks.xml
+    test "$(sql 'SELECT link_id FROM qa_bredcshortlinks_articles WHERE article_id=9900')" = 505
+  else
+    grep -q '0.2.6' administrator/components/com_bredcshortlinks/bredcshortlinks.xml
+    test "$(sql "SELECT COUNT(*) FROM qa_extensions WHERE element='pkg_bredcshortlinks'")" = 0
+  fi
+  echo "PASS $origin $1 rollback"
+}
+origin="$2"
+for mode in dedicated disabled shared custom optout; do
+  echo "Testing $origin $mode"
+  sql "UPDATE qa_update_sites SET location='$feed/component.xml' WHERE location='$legacy'"
+  id=$(sql "SELECT update_site_id FROM qa_update_sites WHERE location='$feed/component.xml'")
+  expected=pkg_bredcshortlinks
+  case "$mode" in
+    disabled) sql "UPDATE qa_update_sites SET enabled=0 WHERE update_site_id=$id"; expected=NULL ;;
+    shared) sql "INSERT INTO qa_update_sites_extensions SELECT $id,extension_id FROM qa_extensions WHERE element='com_content' AND type='component'"; expected=com_bredcshortlinks ;;
+    custom) sql "UPDATE qa_update_sites SET location='https://custom.invalid/feed' WHERE update_site_id=$id"; expected=com_bredcshortlinks ;;
+    optout) if [[ "$origin" == standalone ]]; then restore "$mode"; continue; fi
+      sql "INSERT INTO qa_update_sites(name,type,location,enabled) VALUES('disabled package','extension','$feed/package.xml',0); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='pkg_bredcshortlinks'"; expected=com_bredcshortlinks ;;
+  esac
+  if [[ "$mode" == dedicated ]]; then
+    php "$GITHUB_WORKSPACE/tests/update-rc4.php" bridge
+  else
+    php cli/joomla.php extension:install --path="$RUNNER_TEMP/rc4-web/pkg_bredcshortlinks-0.3.0.zip"
+  fi
+  for pass in upgrade reinstall; do
+    if [[ "$pass" == reinstall ]]; then
+      php cli/joomla.php extension:install --path="$RUNNER_TEMP/rc4-web/pkg_bredcshortlinks-0.3.0.zip"
+    fi
+    grep -q '<version>0.3.0</version>' administrator/manifests/packages/pkg_bredcshortlinks.xml
+    echo "$pass owners $(owners) expected $expected"
+    test "$(owners)" = "$expected"
+    test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 17
+    if [[ "$origin" == RC3 ]]; then test "$(sql 'SELECT link_id FROM qa_bredcshortlinks_articles WHERE article_id=9900')" = 505; fi
+    if [[ "$mode" == shared ]]; then test "$(sql "SELECT COUNT(*) FROM qa_update_sites_extensions WHERE update_site_id=$id")" = 2; fi
+    if [[ "$mode" == custom ]]; then test "$(sql "SELECT location FROM qa_update_sites WHERE update_site_id=$id")" = https://custom.invalid/feed; fi
+  done
+  if [[ "$mode" == dedicated ]]; then
+    php "$GITHUB_WORKSPACE/tests/update-rc4.php" next
+    grep -q '<version>0.3.1</version>' administrator/manifests/packages/pkg_bredcshortlinks.xml
+    test "$(owners)" = pkg_bredcshortlinks
+    test "$(sql 'SELECT clicks FROM qa_bredcshortlinks_links WHERE id=505')" = 17
+  fi
+  restore "$mode"
+done
