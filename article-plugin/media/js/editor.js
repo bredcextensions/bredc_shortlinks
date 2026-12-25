@@ -51,10 +51,17 @@ function inspectArticle(html, root, replace = null) {
 function collect(container, html) {
   const { urls, tags } = inspectArticle(html, container.dataset.root);
   const broken = new Set();
+  const repairs = [];
   for (const row of container.querySelectorAll('[data-linked-url]')) {
     const { linkedUrl, route, id, state } = row.dataset;
     const used = urls.has(route) || tags.has(id);
     if (used && state !== 'active') broken.add('#' + id);
+    if (used && state === 'disabled' && row.dataset.blocked === '0') {
+      const source = [];
+      if (urls.has(route)) source.push(route);
+      if (tags.has(id)) source.push('{bredcshortlinks id ' + id + '}');
+      repairs.push('#' + id + ' · ' + source.join(' / ') + ' → ' + linkedUrl);
+    }
     tags.delete(id);
     urls.delete(route);
     urls.delete(linkedUrl);
@@ -63,6 +70,18 @@ function collect(container, html) {
   const notice = container.querySelector('[data-broken]');
   notice.hidden = !broken.size;
   notice.textContent = broken.size ? container.dataset.missing + ' · ' + [...broken].join(', ') : '';
+  if (repairs.length) {
+    const details = document.createElement('details');
+    const summary = document.createElement('summary');
+    summary.textContent = container.dataset.repair;
+    details.append(summary);
+    for (const repair of repairs) {
+      const line = document.createElement('div');
+      line.textContent = repair;
+      details.append(line);
+    }
+    notice.append(details);
+  }
   const samples = JSON.parse(container.dataset.samples || '[]').map(value => new URL(value, container.dataset.root));
   const marker = 'bredc-route-sample';
   return [...urls].filter(value => {

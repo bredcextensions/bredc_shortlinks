@@ -31,14 +31,14 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.3.0-RC1.1'], ['type' => 'module'], ['editors']
+            ['version' => '0.3.0-RC2.1'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key), ENT_QUOTES);
         $language = (string) $this->form->getValue('language');
         $samples = ArticleLinks::routes(Factory::getApplication(), 'bredc-route-sample', $language);
         $html = '<div data-bredc-editor data-samples="' . htmlspecialchars(json_encode($samples, JSON_THROW_ON_ERROR), ENT_QUOTES) . '" data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
             . '" data-all="' . $label('ALL') . '" data-none="' . $label('CLEAR') . '" data-limit="' . $label('LIMIT')
-            . '" data-missing="' . $label('MISSING') . '" data-no-match="' . $label('NO_MATCH') . '">'
+            . '" data-repair="' . $label('REPAIR') . '" data-missing="' . $label('MISSING') . '" data-no-match="' . $label('NO_MATCH') . '">'
             . '<div class="alert alert-warning text-break" role="alert" hidden data-broken></div><button type="button" class="btn btn-sm btn-secondary" data-scan>'
             . $label('SCAN') . '</button><div class="my-2 text-break" data-found data-empty="' . $label('NONE')
             . '" data-help="' . $label('SELECT') . '" data-error="' . $label('SCAN_ERROR') . '"></div>';
@@ -59,7 +59,7 @@ final class LinkedField extends FormField
             $short = ArticleLinks::shortUrl(Factory::getApplication(), $link->alias, $language);
             $active = empty($link->deleted) && $link->published && !$link->blocked;
             $html .= '<li data-id="' . (int) $link->id . '" data-state="' . ($active ? 'active' : (!empty($link->deleted) ? 'deleted' : 'disabled'))
-                . '" data-route="' . htmlspecialchars($short, ENT_QUOTES) . '" class="mb-2 text-break" data-linked-url="' . htmlspecialchars($link->destination, ENT_QUOTES) . '"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
+                . '" data-blocked="' . (int) $link->blocked . '" data-route="' . htmlspecialchars($short, ENT_QUOTES) . '" class="mb-2 text-break" data-linked-url="' . htmlspecialchars($link->destination, ENT_QUOTES) . '"><strong>' . htmlspecialchars($link->alias, ENT_QUOTES)
                 . '</strong> &rarr; ' . htmlspecialchars($link->destination, ENT_QUOTES);
             $html .= '<div class="small fw-bold">' . $label('CLICKS') . ' · ' . (int) $link->clicks . '</div>';
             if ($active) {
