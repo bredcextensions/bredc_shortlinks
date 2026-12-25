@@ -38,14 +38,14 @@ $app->loadIdentity($container->get(UserFactoryInterface::class)->loadUserById(
 $app->loadLanguage();
 $app->loadDocument();
 $model=$app->bootComponent('com_installer')->getMVCFactory()->createModel('Manage','Administrator',['ignore_request'=>true]);
-$rows=$db->setQuery("SELECT * FROM #__extensions WHERE element IN ('com_bredcshortlinks','pkg_bredcshortlinks','bredcshortlinks')")->loadObjectList();
+$rows=$db->setQuery("SELECT * FROM #__extensions WHERE element IN ('com_bredcshortlinks','pkg_bredcshortlinks','bredcshortlinks','bredclinkbutton')")->loadObjectList();
 $method=new ReflectionMethod($model,'translate');
 $method->invokeArgs($model,[&$rows]);
-$expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','plugin'=>'Content - BREDC Shortlinks'];
+$expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type] || $row->version!=='0.4.0-beta1') throw new RuntimeException('Unexpected name or version');
-    unset($expected[$row->type]);
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta2') throw new RuntimeException('Unexpected name or version');
+    unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');
 echo "PASS Joomla extension names\n";

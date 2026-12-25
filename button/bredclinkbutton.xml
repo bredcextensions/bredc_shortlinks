@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<extension type="plugin" group="editors-xtd" method="upgrade">
+ <name>Button - BREDC Shortlinks</name>
+ <author>BREDC Extensions</author>
+ <version>0.4.0-beta2</version>
+ <license>GNU General Public License version 2 or later</license>
+ <description>Insert a shortlink from the current Joomla article with the selected text as its label.</description>
+ <namespace path="src">Bredc\Plugin\EditorsXtd\Bredclinkbutton</namespace>
+ <scriptfile>script.php</scriptfile>
+ <files>
+  <filename>script.php</filename>
+  <folder plugin="bredclinkbutton">services</folder>
+  <folder>src</folder>
+ </files>
+</extension>

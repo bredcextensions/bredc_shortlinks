@@ -2,7 +2,7 @@ name: Shortlinks 0.4 beta verification
 on:
   push:
     branches: [testing]
-    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-beta1.zip']
+    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-beta2.zip']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
   installation:
     strategy:
       matrix:
-        origin: [fresh, upgrade]
+        origin: [fresh, upgrade, beta1]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -31,11 +31,11 @@ jobs:
       - run: |
           set -euo pipefail
           sha256sum -c tests/beta040.sha256
-          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-beta1.zip"
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-beta2.zip"
           python package/build.py "$RUNNER_TEMP/build.zip"
           cmp "$pkg" "$RUNNER_TEMP/build.zip"
           python package/verify.py "$pkg"
-          find src article-plugin package -name "*.php" -print0 | xargs -0 -n1 php -l
+          find src article-plugin button package -name "*.php" -print0 | xargs -0 -n1 php -l
           node --check article-plugin/media/js/editor.js
           php tests/article-editor-access.php
           sudo systemctl start mysql
@@ -46,9 +46,14 @@ jobs:
           unzip -q ../joomla.zip
           php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$(openssl rand -hex 24)Az!" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
           sql(){ mysql -uroot -proot -Nse "$1" jtest; }
-          if [[ "${{ matrix.origin }}" == upgrade ]]; then
+          if [[ "${{ matrix.origin }}" != fresh ]]; then
+            if [[ "${{ matrix.origin }}" == beta1 ]]; then
+              cp "$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-0.4.0-beta1.zip" ../prior.zip
+              echo "b576d103ae26ec702b31cf4892b90fe7bfd6bb0c68655a9fcae2f27d964788ac  ../prior.zip" | sha256sum -c -
+            else
             curl -fsSL --retry 3 https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.1/pkg_bredcshortlinks-0.3.1.zip -o ../prior.zip
             echo "5bd5873b3e8ff5ceca3f5c1b21ad23f2bc7d33f3a926beb3b7e36628c61e76ba  ../prior.zip" | sha256sum -c -
+            fi
             php cli/joomla.php extension:install --path="$RUNNER_TEMP/prior.zip"
             sql "INSERT INTO qa_bredcshortlinks_links (id,owner_id,alias,destination,created,clicks,published,blocked) VALUES(505,1,'legacy','https://example.org/preserved',NOW(),17,0,1)"
             sql "INSERT INTO qa_bredcshortlinks_articles VALUES(9900,505)"
@@ -58,8 +63,9 @@ jobs:
             sql "SELECT id,owner_id,alias,destination,created,clicks,published,blocked,deleted FROM qa_bredcshortlinks_links; SELECT * FROM qa_bredcshortlinks_articles; SELECT enabled,params FROM qa_extensions WHERE element='bredcshortlinks' AND folder='content'; SELECT location,enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks%' ORDER BY location"
           }
           for pass in first repeat; do
-            if [[ "$pass" == repeat || "${{ matrix.origin }}" == upgrade ]]; then snapshot > ../before; fi
+            if [[ "$pass" == repeat || "${{ matrix.origin }}" != fresh ]]; then snapshot > ../before; fi
             php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT COUNT(*) FROM qa_extensions b JOIN qa_extensions p ON p.extension_id=b.package_id WHERE b.element='bredclinkbutton' AND b.folder='editors-xtd' AND p.element='pkg_bredcshortlinks' AND b.enabled=1")" = 1
             snapshot > ../after
             if [[ -f ../before ]]; then diff -u ../before ../after; fi
             test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily')" = 0

@@ -7,6 +7,7 @@ on:
       - 'package/**'
       - 'src/**'
       - 'article-plugin/**'
+      - 'button/**'
       - '.github/workflows/shortlinks-release-dry-run.yml'
 permissions:
   contents: read
@@ -25,6 +26,6 @@ jobs:
           sha256sum -c tests/beta040.sha256
           python3 package/build.py "$RUNNER_TEMP/test.zip"
           python3 package/verify.py "$RUNNER_TEMP/test.zip"
-          cmp "$RUNNER_TEMP/test.zip" dist/pkg_bredcshortlinks-0.4.0-beta1.zip
+          cmp "$RUNNER_TEMP/test.zip" dist/pkg_bredcshortlinks-0.4.0-beta2.zip
       - name: Confirm checkout remains unchanged
         run: test -z "$(git status --porcelain)"

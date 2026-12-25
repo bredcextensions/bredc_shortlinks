@@ -304,14 +304,12 @@ document.addEventListener('click', async event => {
       const area = button.form.querySelector('textarea[name="jform[articletext]"]');
       const { JoomlaEditor } = await import('editor-api');
       const editor = JoomlaEditor.get(area.id);
-      const value = button.dataset.tagAction === 'INSERT_URL' ? field.dataset.shortUrl : field.value;
-      const label = row.querySelector('[data-anchor]').value.trim();
-      if (label && button.dataset.tagAction === 'INSERT_URL') {
-        const a = document.createElement('a');
-        a.href = value;
-        a.textContent = label;
-        editor.replaceSelection(a.outerHTML);
-      } else editor.replaceSelection(area.closest('joomla-editor-tinymce') ? value.replaceAll('&', '&amp;') : value);
+      const point = capture(editor);
+      const label = row.querySelector('[data-anchor]').value.trim() || point?.label || '';
+      if (!insertLink(editor,point,field,label,button.dataset.tagAction==='INSERT_URL')) {
+        status.textContent = container.dataset.guard;
+        return;
+      }
       showContent(area, editor);
     }
     status.textContent = button.dataset.success;
@@ -343,5 +341,150 @@ for (const picker of document.querySelectorAll('[data-picker]')) {
   picker.addEventListener('change', () => {
     const ids = choices.filter(input => input.checked).map(input => Number(input.value));
     field.value = ids.length ? JSON.stringify(ids) : '';
+  });
+}
+
+// Capture the insertion point before focus moves to the native dialog.
+function capture(editor) {
+  const raw = editor.getRawInstance();
+  const source = editor.getValue();
+  const type = editor.getType();
+  const protectedNodes = 'a,pre,code,script,style,textarea,noscript';
+  if (type === 'tinymce') {
+    if (raw.isHidden()) return null;
+    const range = raw.selection.getRng().cloneRange();
+    const parent = n => n.nodeType === 1 ? n : n.parentElement;
+    if (parent(range.startContainer)?.closest(protectedNodes)
+      || parent(range.endContainer)?.closest(protectedNodes)
+      || range.cloneContents().querySelector(protectedNodes + ',p,div,li,br,img,table')
+      || /[{}]/.test(range.toString())) return null;
+    return { source, label: editor.getSelection(), restore() {
+      if (!range.startContainer.isConnected || !range.endContainer.isConnected) return false;
+      raw.focus();
+      raw.selection.setRng(range);
+      return editor.getSelection() === this.label;
+    }};
+  }
+  if (type !== 'codemirror' || raw.state.selection.ranges.length !== 1) return null;
+  const { from, to, anchor, head } = raw.state.selection.main;
+  const label = source.slice(from,to);
+  if (/[<>{}\r\n]/.test(label)) return null;
+  const before = source.slice(0,from);
+  if (before.lastIndexOf('{bredcshortlinks') > before.lastIndexOf('}')) return null;
+  // Inert parsing detects attribute/comment positions as well as open anchors.
+  const marker = 'bredc-cursor-' + crypto.randomUUID();
+  const fragment = document.createElement('template');
+  fragment.innerHTML = before + marker + source.slice(to);
+  const walker = document.createTreeWalker(fragment.content,NodeFilter.SHOW_TEXT);
+  while (walker.nextNode()) {
+    const node = walker.currentNode;
+    if (!node.data.includes(marker)) continue;
+    if (node.parentElement?.closest(protectedNodes)) return null;
+    const decoded = document.createElement('textarea');
+    decoded.innerHTML = label;
+    return {source,label:decoded.value,restore() {
+      raw.dispatch({selection:{anchor,head}});
+      raw.focus();
+      return true;
+    }};
+  }
+  return null;
+}
+
+function insertLink(editor, point, field, label, urlMode) {
+  if (!point || point.source !== editor.getValue() || !field?.isConnected) return false;
+  const row = field.closest('li');
+  if (row.dataset.state !== 'active' || row.querySelector('[name$="[]"]:checked')) return false;
+  const tiny = editor.getType() === 'tinymce';
+  const anchor = document.createElement('a');
+  anchor.href = field.dataset.shortUrl;
+  if (!['http:', 'https:'].includes(anchor.protocol)) return false;
+  anchor.textContent = label;
+  let value;
+  if (urlMode && label) {
+    value = anchor.outerHTML;
+  } else {
+    const escaped = anchor.innerHTML.replaceAll('"','&quot;').replaceAll('{','&#123;').replaceAll('}','&#125;');
+    if (!urlMode && escaped.length > 240) return false;
+    value = urlMode ? anchor.href : '{bredcshortlinks id ' + field.dataset.linkId
+      + (label ? ' text="' + escaped + '"' : '') + '}';
+    if (tiny) {
+      const span = document.createElement('span');
+      span.textContent = value;
+      value = span.innerHTML;
+    }
+  }
+  if (!point.restore()) return false;
+  editor.replaceSelection(value);
+  return true;
+}
+
+function openShortlink(editor) {
+  const area = document.getElementById(editor.getId());
+  const box = area?.form?.querySelector('[data-bredc-editor]');
+  if (!box || area.name !== 'jform[articletext]') return;
+  const point = capture(editor);
+  const choices = [...box.querySelectorAll('[data-link-id]')].filter(field =>
+    !field.closest('li').querySelector('[name$="[]"]:checked'));
+  const dialog = document.createElement('dialog');
+  dialog.className = 'p-4 border rounded shadow';
+  dialog.setAttribute('aria-label','BREDC Shortlinks');
+  const add = (tag, text, parent=dialog) => {
+    const el = document.createElement(tag);
+    el.textContent = text;
+    parent.append(el);
+    return el;
+  };
+  add('h2','BREDC Shortlinks');
+  const message = add('p',!choices.length ? box.dataset.emptyPicker : !point ? box.dataset.guard : '');
+  message.setAttribute('role','alert');
+  const controls = add('div','');
+  const cancel = add('button',box.dataset.dismiss);
+  cancel.type='button';
+  cancel.className='btn btn-secondary mt-2';
+  cancel.onclick = () => dialog.close();
+  let inserted = false;
+  dialog.onclose = () => {
+    dialog.remove();
+    if (!inserted && point && point.source === editor.getValue()) point.restore();
+  };
+  if (point && choices.length) {
+    const control = (name,tag) => {
+      const label = add('label',name,controls);
+      label.className = 'd-block mb-3';
+      const el = add(tag,'',label);
+      el.className = tag === 'select' ? 'form-select' : 'form-control';
+      return el;
+    };
+    const select = control(box.dataset.chooseLink,'select');
+    choices.forEach((field,index) => {
+      const row = field.closest('li');
+      const text = row.querySelector('strong').textContent + ' · ' + row.dataset.linkedUrl;
+      select.add(new Option(text.slice(0,80),String(index)));
+    });
+    const input = control(box.dataset.linkLabel,'input');
+    input.value = point.label;
+    for (const mode of ['INSERT','INSERT_URL']) {
+      const button = add('button',box.querySelector('[data-tag-action="'+mode+'"]').textContent,controls);
+      button.className='btn btn-primary me-2 mb-1';
+      button.type='button';
+      button.onclick = () => {
+        if (input.value.length>120 || (!input.value.trim() && point.label)) {
+          message.textContent=box.dataset.guard;
+          return;
+        }
+        dialog.close();
+        inserted = insertLink(editor,point,choices[select.selectedIndex],input.value,mode==='INSERT_URL');
+        if (!inserted) window.alert(box.dataset.guard);
+      };
+    }
+  }
+  document.body.append(dialog);
+  dialog.showModal();
+}
+
+if (document.querySelector('[data-bredc-editor][data-guard]')) {
+  import('editor-api').then(({ JoomlaEditorButton }) => {
+    JoomlaEditorButton.registerAction('bredc-insert-shortlink',openShortlink);
   });
 }

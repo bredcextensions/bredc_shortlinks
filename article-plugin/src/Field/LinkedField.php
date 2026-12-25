@@ -32,12 +32,13 @@ final class LinkedField extends FormField
         }
         Factory::getApplication()->getDocument()->getWebAssetManager()->registerAndUseScript(
             'plg_content_bredcshortlinks.editor', 'plg_content_bredcshortlinks/editor.js',
-            ['version' => '0.4.0-beta1.1'], ['type' => 'module'], ['editors']
+            ['version' => '0.4.0-beta2.1'], ['type' => 'module'], ['editors']
         );
         $label = static fn(string $key) => htmlspecialchars(str_replace('20',(string)Policy::limit(),Text::_('PLG_CONTENT_BREDCSHORTLINKS_' . $key)), ENT_QUOTES);
         $language = (string) $this->form->getValue('language');
         $samples = ArticleLinks::routes(Factory::getApplication(), 'bredc-route-sample', $language);
-        $html = '<div data-bredc-editor data-samples="' . htmlspecialchars(json_encode($samples, JSON_THROW_ON_ERROR), ENT_QUOTES) . '" data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
+        $html = '<div data-bredc-editor data-guard="' . $label('GUARD') . '" data-empty-picker="' . $label('EMPTY_PICKER')
+            . '" data-dismiss="' . $label('DISMISS') . '" data-link-label="' . $label('LINK_LABEL') . '" data-choose-link="' . $label('CHOOSE_LINK') . '" data-samples="' . htmlspecialchars(json_encode($samples, JSON_THROW_ON_ERROR), ENT_QUOTES) . '" data-root="' . htmlspecialchars(\Joomla\CMS\Uri\Uri::root(), ENT_QUOTES)
             . '" data-all="' . $label('ALL') . '" data-none="' . $label('CLEAR') . '" data-limit="' . $label('LIMIT')
             . '" data-unlinked="' . $label('UNLINKED') . '" data-repair="' . $label('REPAIR') . '" data-missing="' . $label('MISSING') . '" data-no-match="' . $label('NO_MATCH') . '">'
             . '<div class="alert alert-warning text-break" role="alert" hidden data-broken></div><button type="button" class="btn btn-sm btn-secondary" data-scan>'
