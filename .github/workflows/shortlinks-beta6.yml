@@ -3,6 +3,7 @@ on:
   push:
     branches: [testing]
     paths:
+      - 'tests/isolated-joomla.php'
       - 'dist/pkg_bredcshortlinks-0.3.0-beta6.zip'
       - '.github/workflows/shortlinks-beta6.yml'
 permissions:
@@ -40,6 +41,25 @@ jobs:
           }
           php cli/joomla.php extension:install --path="$pkg"
           verify_plugin 1
+          mysql -uroot -proot jtest <<'SQL'
+          INSERT INTO qa_users (id,name,username,email,registerDate,params) VALUES
+          (901,'Test author','fixtureauthor','author@example.org',NOW(),'{}'),
+          (902,'Test member','fixturemember','member@example.org',NOW(),'{}');
+          INSERT INTO qa_user_usergroup_map (user_id,group_id) VALUES (901,3),(902,2);
+          UPDATE qa_assets SET rules='{"core.create":{"3":1}}' WHERE name='com_bredcshortlinks';
+          INSERT INTO qa_content (id,title,alias,introtext,`fulltext`,created,modified,images,urls,attribs,metakey,metadesc,metadata,created_by)
+          VALUES (9001,'Test','test','','',NOW(),NOW(),'{}','{}','{}','','','{}',901);
+          SQL
+          test_file="$GITHUB_WORKSPACE/tests/isolated-joomla.php"
+          php "$test_file" roles
+          php "$test_file" write 901 &
+          a=$!
+          php "$test_file" write 902 &
+          b=$!
+          wait "$a"
+          wait "$b"
+          test "$(mysql -uroot -proot jtest -Nse 'SELECT COUNT(*) FROM qa_bredcshortlinks_articles')" = 1
+          test "$(mysql -uroot -proot jtest -Nse 'SELECT COUNT(*) FROM qa_bredcshortlinks_links')" = 1
           mysql -uroot -proot jtest -e "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
           php cli/joomla.php extension:install --path="$pkg"
           verify_plugin 0
