@@ -162,11 +162,22 @@ jobs:
             cmp ../external.xml "$GITHUB_WORKSPACE/tests/staging/rc9.xml"
             php "$GITHUB_WORKSPACE/tests/update-rc9.php" off
             dbcheck "UPDATE qa_update_sites SET enabled=1 WHERE location='$feed'"
-            php "$GITHUB_WORKSPACE/tests/update-rc9.php" stable
+            discover_external() {
+              local sample_num code
+              for sample_num in 1 2 3; do
+                echo "Joomla discovery $1 attempt $sample_num"
+                if php "$GITHUB_WORKSPACE/tests/update-rc9.php" "$1"; then return 0; else code=$?; fi
+                if [[ "$code" != 75 || "$sample_num" == 3 ]]; then return "$code"; fi
+                sleep "$((sample_num * 4))"
+                fetch_checked "$feed" ../external.xml
+                cmp ../external.xml "$GITHUB_WORKSPACE/tests/staging/rc9.xml"
+              done
+            }
+            discover_external stable
             for sample in 1 2 3; do
-              php "$GITHUB_WORKSPACE/tests/update-rc9.php" probe
+              discover_external probe
             done
-            php "$GITHUB_WORKSPACE/tests/update-rc9.php" rc
+            discover_external rc
             grep -q '<version>0.3.0-RC9</version>' administrator/manifests/packages/pkg_bredcshortlinks.xml
             grep -q '<version>0.3.0-RC9</version>' administrator/components/com_bredcshortlinks/bredcshortlinks.xml
             grep -q '<version>0.3.0-RC9</version>' plugins/content/bredcshortlinks/bredcshortlinks.xml

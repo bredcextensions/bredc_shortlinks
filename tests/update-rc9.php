@@ -36,13 +36,21 @@ $version=match($argv[1]) {'exact','disabled','bridge','unavailable','repeat'=>'0
 $eid=(int)$db->setQuery("SELECT extension_id FROM #__extensions WHERE element='$element'")->loadResult();
 if (!$eid) throw new RuntimeException('Missing package');
 $model=$app->bootComponent('com_installer')->getMVCFactory()->createModel('Update','Administrator',['ignore_request'=>true]);
-$min=in_array($argv[1],['stable','repeat','bridge','next','unavailable'],true) ? 4 : 3;
+$min=in_array($argv[1],['exact','disabled','stable','repeat','bridge','next','unavailable'],true) ? 4 : 3;
 $status=static function () use($db,$eid) {
     return $db->setQuery("SELECT s.enabled,s.last_check_timestamp FROM #__update_sites s
         JOIN #__update_sites_extensions x USING(update_site_id) WHERE x.extension_id=$eid")->loadRowList();
 };
 echo "Discovery mode=$argv[1] min=$min before=".json_encode($status())."\n";
 $model->findUpdates($eid, 0, $min);
+if (in_array($argv[1],['stable','probe','rc'],true)) {
+    foreach ($app->getMessageQueue() as $notice) {
+        if ($notice['message']==='JLIB_UPDATER_ERROR_OPEN_UPDATE_SITE') {
+            echo "External feed open failed before installation: $argv[1]\n";
+            exit(75);
+        }
+    }
+}
 echo "After discovery ".json_encode($status())."\n";
 $updates=$db->setQuery("SELECT update_id FROM #__updates WHERE extension_id=$eid AND version='$version'")->loadColumn();
 if ($argv[1]==='disabled') {
