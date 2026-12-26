@@ -63,6 +63,7 @@ trait Dashboard
         $user = $this->app->getIdentity();
         $canEdit = $admin || $user->authorise('core.edit.own', self::COMPONENT);
         $canDelete = $admin || $user->authorise('core.delete', self::COMPONENT);
+        $expiring = $this->store()->expiring($owner);
         $before = max(0,$this->input->getInt('trash_before'));
         $trash = $canDelete ? $this->store()->trashPage($owner,$before) : [];
         $search = trim($this->input->getString('q', ''));
@@ -126,7 +127,7 @@ trait Dashboard
         $wa = $this->app->getDocument()->getWebAssetManager();
         $wa->registerAndUseStyle('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.css?v=0401');
         $wa->registerAndUseScript('bredc.qr', Uri::root() . 'media/com_bredcshortlinks/qrcode.js', [], ['defer' => true]);
-        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=0403', [],
+        $wa->registerAndUseScript('bredc.dashboard', Uri::root() . 'media/com_bredcshortlinks/dashboard.js?v=0405', [],
             ['defer' => true], ['bredc.qr']);
         require JPATH_ADMINISTRATOR . '/components/com_bredcshortlinks/tmpl/links/default.php';
     }

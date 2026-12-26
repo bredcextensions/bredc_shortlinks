@@ -52,21 +52,33 @@
                     code.make();
                     const size = code.getModuleCount();
                     const canvas = document.createElement('canvas');
-                    const scale = 8;
-                    canvas.width = canvas.height = (size + 8) * scale;
-                    const ctx = canvas.getContext('2d');
-                    ctx.fillStyle = '#fff';
-                    ctx.fillRect(0, 0, canvas.width, canvas.height);
-                    ctx.fillStyle = '#000';
+                    const select = image.querySelector('[data-size]');
+                    const modules = size + 8;
+                    const dots = [];
                     for (let y = 0; y < size; y++) {
                         for (let x = 0; x < size; x++) {
-                            if (code.isDark(y, x)) {
-                                ctx.fillRect((x + 4) * scale, (y + 4) * scale, scale, scale);
-                            }
+                            if (code.isDark(y, x)) dots.push([x + 4, y + 4]);
                         }
                     }
+                    const path = dots.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('');
+                    const draw = () => {
+                        const px = Number(select.value);
+                        if (![256, 512, 1024].includes(px)) return;
+                        const scale = Math.floor(px / modules);
+                        const offset = Math.floor((px - modules * scale) / 2);
+                        canvas.width = canvas.height = px;
+                        const ctx = canvas.getContext('2d');
+                        ctx.fillStyle = '#fff';
+                        ctx.fillRect(0, 0, px, px);
+                        ctx.fillStyle = '#000';
+                        for (const [x, y] of dots) ctx.fillRect(offset + x * scale, offset + y * scale, scale, scale);
+                        image.querySelector('a[download$=".png"]').href = canvas.toDataURL('image/png');
+                        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${modules} ${modules}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="${path}"/></svg>`;
+                        image.querySelector('[data-svg]').href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+                    };
                     image.prepend(canvas);
-                    image.querySelector('a').href = canvas.toDataURL('image/png');
+                    select.addEventListener('change', draw);
+                    draw();
                 }
                 image.hidden = !image.hidden;
                 qr.setAttribute('aria-expanded', String(!image.hidden));

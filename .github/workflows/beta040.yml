@@ -2,7 +2,7 @@ name: Shortlinks 0.4 beta verification
 on:
   push:
     branches: [testing]
-    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-beta4.zip']
+    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-beta5.zip']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
   installation:
     strategy:
       matrix:
-        origin: [fresh, upgrade, beta1, beta2, beta3]
+        origin: [fresh, upgrade, beta1, beta2, beta3, beta4]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -31,11 +31,11 @@ jobs:
       - run: |
           set -euo pipefail
           sha256sum -c tests/beta040.sha256
-          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-beta4.zip"
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-beta5.zip"
           python package/build.py "$RUNNER_TEMP/build.zip"
           cmp "$pkg" "$RUNNER_TEMP/build.zip"
           python package/verify.py "$pkg"
-          find src article-plugin button package -name "*.php" -print0 | xargs -0 -n1 php -l
+          find src task article-plugin button package -name "*.php" -print0 | xargs -0 -n1 php -l
           node --check src/media/dashboard.js
           node --check article-plugin/media/js/editor.js
           php tests/article-editor-access.php
@@ -49,7 +49,10 @@ jobs:
           php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$FIXTURE_PASSWORD" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
           sql(){ mysql -uroot -proot -Nse "$1" jtest; }
           if [[ "${{ matrix.origin }}" != fresh ]]; then
-            if [[ "${{ matrix.origin }}" == beta3 ]]; then
+            if [[ "${{ matrix.origin }}" == beta4 ]]; then
+              cp "$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-0.4.0-beta4.zip" ../prior.zip
+              echo "76afe70fb078a1a9e3c93e2f0dc704d15c92de7e5c62500582158954ddf9adc2  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta3 ]]; then
               cp "$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-0.4.0-beta3.zip" ../prior.zip
               echo "f9a340b9cefe6111e4609450cd7bd42a6422a5af6a6e5eedc66db2d44fa22dd2  ../prior.zip" | sha256sum -c -
             elif [[ "${{ matrix.origin }}" == beta2 ]]; then
@@ -80,7 +83,7 @@ jobs:
           done
           php "$GITHUB_WORKSPACE/tests/beta040.php"
           if [[ "${{ matrix.origin }}" == fresh ]]; then
-            python -m pip install -q playwright
+            python -m pip install -q playwright zxing-cpp pillow cairosvg
             php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
             server=$!
             trap 'kill "$server"' EXIT

@@ -2,6 +2,9 @@
 <field name="generated" label="COM_BREDCSHORTLINKS_CFG_GENERATED" type="number" default="8" min="3" max="48"/>
 <field name="page_size" label="COM_BREDCSHORTLINKS_CFG_PAGE_SIZE" type="number" default="10" min="1" max="100"/>
 <field name="editor_limit" label="COM_BREDCSHORTLINKS_CFG_EDITOR_LIMIT" type="number" default="20" min="1" max="20"/>
+<field name="expiry_notice" type="list" label="COM_BREDCSHORTLINKS_CFG_NOTICE" default="0">
+<option value="0">JDISABLED</option><option value="1">1</option><option value="3">3</option><option value="7">7</option><option value="14">14</option><option value="30">30</option></field>
+<field name="qr_size" type="list" label="COM_BREDCSHORTLINKS_QR_SIZE" default="512"><option value="256">256</option><option value="512">512</option><option value="1024">1024</option></field>
 <field name="history" label="COM_BREDCSHORTLINKS_CFG_HISTORY" type="number" default="365" min="30" max="3650"/>
 <field name="quotas" label="COM_BREDCSHORTLINKS_CFG_QUOTAS" type="textarea"/>
 <field name="reserved" label="COM_BREDCSHORTLINKS_CFG_RESERVED" type="textarea"/>

@@ -39,6 +39,16 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
             <a class="btn btn-sm btn-outline-secondary" href="<?= $e(Route::_('index.php?option=com_bredcshortlinks&task=display.updates', false)) ?>"><?= $t('SITES') ?></a>
         <?php endif ?>
     </header>
+    <?php if ($expiring) : ?>
+        <details class="alert alert-warning">
+            <summary><?= $t('NOTICE') ?> (<?= count($expiring)>10 ? '10+' : count($expiring) ?>)</summary>
+            <ul class="mb-0">
+                <?php foreach (array_slice($expiring,0,10) as $notice) : ?>
+                    <li><?= $e($notice->alias) ?> · <?= $e($notice->ends_at) ?> UTC</li>
+                <?php endforeach ?>
+            </ul>
+        </details>
+    <?php endif ?>
     <?php if (!$admin) : ?>
         <?php require JPATH_SITE . '/components/com_bredcshortlinks/tmpl/links/default.php'; ?>
     <?php endif ?>

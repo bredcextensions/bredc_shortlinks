@@ -51,3 +51,8 @@ button/bredclinkbutton.xml
 button/script.php
 button/services/provider.php
 button/src/Extension/Bredclinkbutton.php
+task/bredclinkcare.xml
+task/language/en-GB/plg_task_bredclinkcare.ini
+task/language/nb-NO/plg_task_bredclinkcare.ini
+task/services/provider.php
+task/src/Extension/Bredclinkcare.php

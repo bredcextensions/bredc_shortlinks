@@ -26,6 +26,6 @@ jobs:
           sha256sum -c tests/beta040.sha256
           python3 package/build.py "$RUNNER_TEMP/test.zip"
           python3 package/verify.py "$RUNNER_TEMP/test.zip"
-          cmp "$RUNNER_TEMP/test.zip" dist/pkg_bredcshortlinks-0.4.0-beta4.zip
+          cmp "$RUNNER_TEMP/test.zip" dist/pkg_bredcshortlinks-0.4.0-beta5.zip
       - name: Confirm checkout remains unchanged
         run: test -z "$(git status --porcelain)"

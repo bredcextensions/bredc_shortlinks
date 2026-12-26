@@ -117,6 +117,16 @@ final class LinkStore
         }
     }
 
+    public function expiring(?int $owner): array
+    {
+        $days = (int)Policy::option('expiry_notice',0);
+        if (!in_array($days,[1,3,7,14,30],true)) return [];
+        return $this->db->setQuery('SELECT alias,ends_at FROM '.self::TABLE.' WHERE '.$this->scope($owner)
+            ." AND published=1 AND blocked=0 AND ends_at>UTC_TIMESTAMP()
+            AND ends_at<=UTC_TIMESTAMP()+INTERVAL $days DAY AND (starts_at IS NULL OR starts_at<=UTC_TIMESTAMP())
+            ORDER BY ends_at,id",0,11)->loadObjectList();
+    }
+
     public function trashPage(?int $owner, int $before): array
     {
         $where = "deleted=1 AND owner_id>0 AND destination<>''";

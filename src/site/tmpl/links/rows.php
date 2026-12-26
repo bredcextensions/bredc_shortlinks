@@ -36,6 +36,14 @@
                         data-qr aria-expanded="false"><?= $t('QR') ?></button>
                     <span role="status"></span>
                     <div hidden data-image>
+                        <label class="d-block"><?= $t('QR_SIZE') ?>
+                            <select data-size class="form-select form-select-sm">
+                            <?php foreach ([256,512,1024] as $px) : ?>
+                                <option value="<?= $px ?>" <?= (int)$policy::option('qr_size',512)===$px ? 'selected' : '' ?>><?= $px ?></option>
+                            <?php endforeach ?>
+                            </select>
+                        </label>
+                        <a data-svg class="d-block" download="<?= $e($item->alias) ?>.svg"><?= $t('SVG') ?></a>
                         <a download="<?= $e($item->alias) ?>.png"><?= $t('DOWNLOAD') ?></a>
                     </div>
                 <?php else : ?>

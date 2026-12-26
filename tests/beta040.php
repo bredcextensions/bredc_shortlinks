@@ -44,7 +44,7 @@ $method->invokeArgs($model,[&$rows]);
 $expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta4') throw new RuntimeException('Unexpected name or version');
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta5') throw new RuntimeException('Unexpected name or version');
     unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');
@@ -155,3 +155,46 @@ foreach ([['delete',[$id=>0]],['disable',[]],['enable',array_fill(1,101,0)]] as 
     catch (InvalidArgumentException) {}
 }
 echo "PASS no bulk delete, no empty or oversized batches\n";
+
+$db->setQuery("UPDATE #__bredcshortlinks_links SET ends_at=UTC_TIMESTAMP()+INTERVAL 2 DAY WHERE alias IN ('bulk-00','bulk-11','bulk-12','bulk-13')")->execute();
+ensure(!$store->expiring(null),'notices default off');
+$rules->set('expiry_notice',1);
+ensure(!$store->expiring(null),'outside window');
+$rules->set('expiry_notice',3);
+ensure(count($store->expiring(null))===2 && array_column($store->expiring($owner),'alias')===['bulk-00'],'notice scope and exclusions');
+$rules->set('expiry_notice',0);
+$rules->set('quotas','0:1:0');
+ensure($store->recycle(null,$id,$rev+3,true)==='RESTORE_DENIED','reduced quota');
+$rules->set('quotas','');
+$db->setQuery("UPDATE #__bredcshortlinks_links SET blocked=1 WHERE id=$id")->execute();
+ensure($store->recycle($owner,$id,$rev+3,true)==='UNCHANGED','blocked restore denied');
+ensure($store->recycle(null,$id,$rev+3,true)==='UPDATED','admin restore blocked');
+ensure((int)$db->setQuery("SELECT blocked FROM #__bredcshortlinks_links WHERE id=$id AND published=0")->loadResult()===1,'block preserved');
+for ($i=0;$i<42;$i++) {
+    $db->setQuery("INSERT INTO #__bredcshortlinks_links(owner_id,alias,destination,created,deleted,published) VALUES($owner,'trash-$i','https://example.org/',UTC_TIMESTAMP(),1,0)")->execute();
+}
+$cursor=0;
+$seen=[];
+do {
+    $page=$store->trashPage($owner,$cursor);
+    $part=array_column(array_slice($page,0,20),'id');
+    $seen=array_merge($seen,$part);
+    $cursor=(int)end($part);
+} while(count($page)>20);
+ensure(count($seen)===42 && count(array_unique($seen))===42,'trash pagination');
+$taskRow=$db->setQuery("SELECT enabled,package_id FROM #__extensions WHERE folder='task' AND element='bredclinkcare'")->loadObject();
+ensure($taskRow && !$taskRow->enabled && $taskRow->package_id,'task disabled and packaged');
+$db->setQuery("UPDATE #__extensions SET enabled=1 WHERE folder='task' AND element='bredclinkcare'")->execute();
+$db->setQuery("INSERT INTO #__bredcshortlinks_daily VALUES($id,UTC_DATE()-INTERVAL 365 DAY,8),($id,UTC_DATE()-INTERVAL 364 DAY,9)")->execute();
+$db->setQuery("INSERT INTO #__bredcshortlinks_removed VALUES($owner,UTC_DATE()-INTERVAL 1 DAY,1),($owner,UTC_DATE(),1)")->execute();
+$app->bootComponent('com_scheduler');
+$plugin=$app->bootPlugin('bredclinkcare','task');
+$task=new Joomla\Component\Scheduler\Administrator\Task\Task((object)['id'=>998,'type'=>'bredclinkcare.statistics','taskOption'=>null,'params'=>'{}','title'=>'Fixture']);
+for ($pass=0;$pass<2;$pass++) {
+    $event=new Joomla\Component\Scheduler\Administrator\Event\ExecuteTaskEvent('onExecuteTask',['subject'=>$task]);
+    $plugin->standardRoutineHandler($event);
+    ensure(($event->getResultSnapshot()['status']??-1)===0,'scheduler callback');
+}
+ensure((int)$db->setQuery("SELECT SUM(hits) FROM #__bredcshortlinks_daily WHERE link_id=$id AND day_utc<UTC_DATE()")->loadResult()===9,'retention boundary');
+ensure((int)$db->setQuery("SELECT COUNT(*) FROM #__bredcshortlinks_removed WHERE owner_id=$owner AND day_utc=UTC_DATE()")->loadResult()===1,'current quota preserved');
+ensure(count($store->trashPage($owner,0))===21,'trash retained');
