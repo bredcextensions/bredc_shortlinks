@@ -86,3 +86,5 @@
 .bsl .bsl-row{flex-wrap:wrap}
 .bsl .bsl-count{min-width:0}
 @media(max-width:760px){.bsl .bsl-grid{display:block}.bsl .bsl-head{display:none}.bsl .bsl-actions{display:flex;flex-wrap:wrap;gap:.35rem}}
+
+.bsl :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }

@@ -33,9 +33,9 @@
                     <button type="button" class="btn btn-sm btn-primary" data-copy
                         data-ok="<?= $t('COPIED') ?>" data-fail="<?= $t('COPY') ?>"><?= $t('BUTTON') ?></button>
                     <button type="button" hidden class="btn btn-sm btn-outline-secondary"
-                        data-qr aria-expanded="false"><?= $t('QR') ?></button>
+                        data-qr aria-controls="bsl-qr-<?= $id ?>" aria-expanded="false"><?= $t('QR') ?></button>
                     <span role="status"></span>
-                    <div hidden data-image>
+                    <div hidden data-image id="bsl-qr-<?= $id ?>">
                         <label class="d-block"><?= $t('QR_SIZE') ?>
                             <select data-size class="form-select form-select-sm">
                             <?php foreach ([256,512,1024] as $px) : ?>

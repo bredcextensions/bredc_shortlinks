@@ -1,8 +1,8 @@
-name: Shortlinks 0.4 beta verification
+name: Shortlinks 0.4 RC1 verification
 on:
   push:
     branches: [testing]
-    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-beta5.zip']
+    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-RC1.zip']
 permissions:
   contents: read
 jobs:
@@ -18,7 +18,7 @@ jobs:
   installation:
     strategy:
       matrix:
-        origin: [fresh, upgrade, beta1, beta2, beta3, beta4]
+        origin: [fresh, upgrade, beta1, beta2, beta3, beta4, beta5]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -31,7 +31,7 @@ jobs:
       - run: |
           set -euo pipefail
           sha256sum -c tests/beta040.sha256
-          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-beta5.zip"
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0-RC1.zip"
           python package/build.py "$RUNNER_TEMP/build.zip"
           cmp "$pkg" "$RUNNER_TEMP/build.zip"
           python package/verify.py "$pkg"
@@ -49,7 +49,10 @@ jobs:
           php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$FIXTURE_PASSWORD" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
           sql(){ mysql -uroot -proot -Nse "$1" jtest; }
           if [[ "${{ matrix.origin }}" != fresh ]]; then
-            if [[ "${{ matrix.origin }}" == beta4 ]]; then
+            if [[ "${{ matrix.origin }}" == beta5 ]]; then
+              cp "$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-0.4.0-beta5.zip" ../prior.zip
+              echo "6f366450ce072d3628d87bf8ebdae7fa8f529ba7352f710b37cfbdccee24dbc7  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta4 ]]; then
               cp "$GITHUB_WORKSPACE/dist/pkg_bredcshortlinks-0.4.0-beta4.zip" ../prior.zip
               echo "76afe70fb078a1a9e3c93e2f0dc704d15c92de7e5c62500582158954ddf9adc2  ../prior.zip" | sha256sum -c -
             elif [[ "${{ matrix.origin }}" == beta3 ]]; then
@@ -70,26 +73,47 @@ jobs:
             sql "INSERT INTO qa_bredcshortlinks_articles VALUES(9900,505)"
             sql "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
           fi
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            sql "UPDATE qa_extensions SET params='{\"qr_size\":256,\"expiry_notice\":3}' WHERE element='com_bredcshortlinks'"
+            sql "INSERT INTO qa_update_sites (name,type,location,enabled) VALUES ('Legacy','extension','https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml',1); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='com_bredcshortlinks'"
+          fi
           snapshot(){
-            sql "SELECT id,owner_id,alias,destination,created,clicks,published,blocked,deleted FROM qa_bredcshortlinks_links; SELECT * FROM qa_bredcshortlinks_articles; SELECT enabled,params FROM qa_extensions WHERE element='bredcshortlinks' AND folder='content'; SELECT location,enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks%' ORDER BY location"
+            sql "SELECT id,owner_id,alias,destination,created,clicks,published,blocked,deleted FROM qa_bredcshortlinks_links; SELECT * FROM qa_bredcshortlinks_articles; SELECT enabled,params FROM qa_extensions WHERE (element='bredcshortlinks' AND folder='content') OR element='com_bredcshortlinks' ORDER BY element; SELECT location,enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks%' ORDER BY location"
           }
           for pass in first repeat; do
             if [[ "$pass" == repeat || "${{ matrix.origin }}" != fresh ]]; then snapshot > ../before; fi
             php cli/joomla.php extension:install --path="$pkg"
             test "$(sql "SELECT COUNT(*) FROM qa_extensions b JOIN qa_extensions p ON p.extension_id=b.package_id WHERE b.element='bredclinkbutton' AND b.folder='editors-xtd' AND p.element='pkg_bredcshortlinks' AND b.enabled=1")" = 1
+            if [[ "${{ matrix.origin }}" == beta5 ]]; then
+              test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 0
+              sed -i '/main\/updates.xml/s/1$/0/' ../before
+            fi
             snapshot > ../after
             if [[ -f ../before ]]; then diff -u ../before ../after; fi
             test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily')" = 0
           done
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            sql "UPDATE qa_extensions SET params='{}' WHERE element='com_bredcshortlinks'"
+          fi
+          if [[ "${{ matrix.origin }}" == fresh ]]; then export RC_MEMBER_FIXTURE=1 MEMBER_PASSWORD="$(openssl rand -hex 22)Az!"; fi
           php "$GITHUB_WORKSPACE/tests/beta040.php"
           if [[ "${{ matrix.origin }}" == fresh ]]; then
+            sql "INSERT INTO qa_scheduler_tasks (id,title,type,execution_rules,cron_rules,state,next_execution,params,created,created_by) SELECT 909,'Shortlinks statistics','bredclinkcare.statistics',execution_rules,cron_rules,1,NOW()-INTERVAL 1 HOUR,'{}',NOW(),created_by FROM qa_scheduler_tasks WHERE id=2"
+            sql "INSERT INTO qa_bredcshortlinks_daily VALUES(999999,UTC_DATE()-INTERVAL 400 DAY,7)"
+            php cli/joomla.php scheduler:run --id=909
+            test "$(sql 'SELECT COUNT(*) FROM qa_scheduler_tasks WHERE id=909 AND times_executed=1 AND last_exit_code=0 AND locked IS NULL')" = 1
+            test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily WHERE link_id=999999')" = 0
+            echo "PASS scheduled maintenance"
             python -m pip install -q playwright zxing-cpp pillow cairosvg
+            python -m playwright install firefox
             # cli-server uses the request path as its base unless a site URL is provided.
             # Keep first-login tours from navigating the disposable browser away from the test page.
             sql "UPDATE qa_extensions SET enabled=0 WHERE type='plugin' AND folder='system' AND element='guidedtours'"
             php cli/joomla.php config:set live_site=http://127.0.0.1:8135
+            php cli/joomla.php config:set sef=0
             php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
             server=$!
             trap 'kill "$server"' EXIT
             python "$GITHUB_WORKSPACE/tests/beta040-export.py"
+            python "$GITHUB_WORKSPACE/tests/beta040-member.py"
           fi

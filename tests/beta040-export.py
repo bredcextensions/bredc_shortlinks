@@ -34,7 +34,14 @@ with sync_playwright() as pw:
     from PIL import Image
     import zxingcpp, cairosvg
     card = page.locator('article[aria-label="bulk-00"]')
-    card.locator('[data-qr]').click()
+    qr=card.locator('[data-qr]')
+    qr.focus()
+    page.keyboard.press('Enter')
+    assert card.locator('[data-size]:focus').count()==1
+    page.keyboard.press('Escape')
+    assert qr.get_attribute('aria-expanded')=='false' and card.locator('[data-qr]:focus').count()==1
+    page.keyboard.press('Space')
+    assert card.locator('canvas[role=img]').get_attribute('aria-label')
     assert card.locator('[data-size]').input_value() == '512'
     for px in (256,512,1024):
         card.locator('[data-size]').select_option(str(px))

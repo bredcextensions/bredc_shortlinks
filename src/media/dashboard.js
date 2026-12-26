@@ -45,6 +45,13 @@
             });
     
             qr.hidden = typeof qrcode !== 'function';
+            image.addEventListener('keydown', event => {
+                if (event.key !== 'Escape') return;
+                event.preventDefault();
+                image.hidden = true;
+                qr.setAttribute('aria-expanded', 'false');
+                qr.focus();
+            });
             qr.addEventListener('click', () => {
                 if (!image.querySelector('canvas')) {
                     const code = qrcode(0, 'M');
@@ -76,12 +83,15 @@
                         const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${px}" height="${px}" viewBox="0 0 ${modules} ${modules}" shape-rendering="crispEdges"><rect width="100%" height="100%" fill="white"/><path d="${path}"/></svg>`;
                         image.querySelector('[data-svg]').href = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
                     };
+                    canvas.setAttribute('role', 'img');
+                    canvas.setAttribute('aria-label', qr.textContent.trim() + ' · ' + field.value);
                     image.prepend(canvas);
                     select.addEventListener('change', draw);
                     draw();
                 }
                 image.hidden = !image.hidden;
                 qr.setAttribute('aria-expanded', String(!image.hidden));
+                if (!image.hidden) image.querySelector('[data-size]').focus();
             });
         }
     }

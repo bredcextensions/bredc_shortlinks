@@ -44,7 +44,7 @@ $method->invokeArgs($model,[&$rows]);
 $expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-beta5') throw new RuntimeException('Unexpected name or version');
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-RC1') throw new RuntimeException('Unexpected name or version');
     unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');
@@ -198,3 +198,31 @@ for ($pass=0;$pass<2;$pass++) {
 ensure((int)$db->setQuery("SELECT SUM(hits) FROM #__bredcshortlinks_daily WHERE link_id=$id AND day_utc<UTC_DATE()")->loadResult()===9,'retention boundary');
 ensure((int)$db->setQuery("SELECT COUNT(*) FROM #__bredcshortlinks_removed WHERE owner_id=$owner AND day_utc=UTC_DATE()")->loadResult()===1,'current quota preserved');
 ensure(count($store->trashPage($owner,0))===21,'trash retained');
+
+if (getenv('RC_MEMBER_FIXTURE')==='1') {
+    // Disposable site only. Registered users can edit their own articles and create shortlinks.
+    foreach (['com_content'=>'core.edit.own','com_bredcshortlinks'=>'core.create'] as $asset=>$permission) {
+        $raw=$db->setQuery("SELECT rules FROM #__assets WHERE name=".$db->quote($asset))->loadResult();
+        $acl=json_decode($raw,true) ?: [];
+        $acl[$permission][2]=1;
+        $db->setQuery("UPDATE #__assets SET rules=".$db->quote(json_encode($acl))." WHERE name=".$db->quote($asset))->execute();
+    }
+    $fixtures=[];
+    foreach (['codemirror','tinymce'] as $editor) {
+        $member=(object)['username'=>'member'.$editor,'name'=>'Test Member','email'=>$editor.'@example.org',
+            'password'=>Joomla\CMS\User\UserHelper::hashPassword(getenv('MEMBER_PASSWORD')),
+            'registerDate'=>gmdate('Y-m-d H:i:s'),'params'=>json_encode(['editor'=>$editor]),'block'=>0,'activation'=>''];
+        $db->insertObject('#__users',$member,'id');
+        $db->setQuery("INSERT INTO #__user_usergroup_map VALUES ($member->id,2)")->execute();
+        $item=$app->bootComponent('com_content')->getMVCFactory()->createTable('Article','Administrator');
+        $item->bind(['title'=>'Test '.$editor,'alias'=>'test-'.$editor,'introtext'=>'<p>Fixture text</p>','fulltext'=>'','catid'=>2,
+            'state'=>1,'language'=>'*','access'=>1,'created_by'=>$member->id,'created'=>gmdate('Y-m-d H:i:s'),'images'=>'{}','urls'=>'{}','attribs'=>'{}','metadata'=>'{}']);
+        if (!$item->check() || !$item->store()) throw new RuntimeException('Member article');
+        $db->setQuery("INSERT INTO #__workflow_associations (item_id,stage_id,extension) VALUES ($item->id,1,'com_content.article') ON DUPLICATE KEY UPDATE stage_id=1")->execute();
+        ensure($store->create($member->id,'https://example.org/'.$editor,'rc-'.$editor)==='SAVED','member link');
+        $linkId=(int)$db->setQuery("SELECT id FROM #__bredcshortlinks_links WHERE alias='rc-$editor'")->loadResult();
+        $service->save($item->id,$member->id,[],[],[$linkId]);
+        $fixtures[$editor]=[$item->id,$linkId];
+    }
+    file_put_contents(getenv('RUNNER_TEMP').'/members.json',json_encode($fixtures));
+}

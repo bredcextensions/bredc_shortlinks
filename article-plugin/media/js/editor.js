@@ -468,13 +468,17 @@ function openShortlink(editor) {
       select.add(new Option(text.slice(0,80),String(index)));
     });
     const input = control(box.dataset.linkLabel,'input');
+    input.maxLength = 120;
     input.value = point.label;
+    select.autofocus = true;
     for (const mode of ['INSERT','INSERT_URL']) {
       const button = add('button',box.querySelector('[data-tag-action="'+mode+'"]').textContent,controls);
       button.className='btn btn-primary me-2 mb-1';
       button.type='button';
       button.onclick = () => {
         if (input.value.length>120 || (!input.value.trim() && point.label)) {
+          input.setAttribute('aria-invalid','true');
+          input.focus();
           message.textContent=box.dataset.guard;
           return;
         }

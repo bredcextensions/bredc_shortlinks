@@ -50,6 +50,10 @@ class pkg_bredcshortlinksInstallerScript
             return true;
         }
         $xml = $parent->getManifest();
+        if ((string)$xml->version === '0.4.0-RC1' && (string)($xml->updateservers->server ?? '') === self::TARGET) {
+            $this->retireDuplicate(Factory::getContainer()->get(DatabaseInterface::class));
+            return true;
+        }
         if ((string) ($xml->updateservers->server ?? '') !== self::TARGET
             || !preg_match('/^\d+\.\d+\.\d+$/D', (string) $xml->version)) {
             return true;
@@ -64,6 +68,37 @@ class pkg_bredcshortlinksInstallerScript
             throw $e;
         }
         return true;
+    }
+
+    // RC upgrades may retire an existing redundant feed, never create or enable one.
+    private function retireDuplicate(DatabaseInterface $db): void
+    {
+        $db->transactionStart(true);
+        try {
+            $locations = $db->quote(self::LEGACY).','.$db->quote(self::TARGET);
+            $rows = $db->setQuery("SELECT s.update_site_id,s.location,s.enabled,s.type,s.extra_query,
+                e.extension_id,e.package_id,e.element,e.type AS kind
+                FROM #__update_sites s
+                LEFT JOIN #__update_sites_extensions m ON m.update_site_id=s.update_site_id
+                LEFT JOIN #__extensions e ON e.extension_id=m.extension_id
+                WHERE s.location IN ($locations) OR e.element IN ('com_bredcshortlinks','pkg_bredcshortlinks')
+                FOR UPDATE")->loadObjectList();
+            $feeds = array_column($rows,null,'location');
+            $old = $feeds[self::LEGACY] ?? null;
+            $pkg = $feeds[self::TARGET] ?? null;
+            if (count($rows) === 2 && $old && $pkg && $old->enabled && $pkg->enabled
+                && $old->type === 'extension' && $pkg->type === 'extension'
+                && empty($old->extra_query) && empty($pkg->extra_query)
+                && $old->kind === 'component' && $old->element === 'com_bredcshortlinks'
+                && $pkg->kind === 'package' && $pkg->element === 'pkg_bredcshortlinks'
+                && (int)$old->package_id === (int)$pkg->extension_id) {
+                $db->setQuery('UPDATE #__update_sites SET enabled=0 WHERE update_site_id='.(int)$old->update_site_id)->execute();
+            }
+            $db->transactionCommit(true);
+        } catch (Throwable $e) {
+            $db->transactionRollback(true);
+            throw $e;
+        }
     }
 
     private function transfer(DatabaseInterface $db): void
