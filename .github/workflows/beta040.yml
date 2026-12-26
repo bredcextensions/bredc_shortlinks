@@ -85,6 +85,8 @@ jobs:
           if [[ "${{ matrix.origin }}" == fresh ]]; then
             python -m pip install -q playwright zxing-cpp pillow cairosvg
             # cli-server uses the request path as its base unless a site URL is provided.
+            # Keep first-login tours from navigating the disposable browser away from the test page.
+            sql "UPDATE qa_extensions SET enabled=0 WHERE type='plugin' AND folder='system' AND element='guidedtours'"
             php cli/joomla.php config:set live_site=http://127.0.0.1:8135
             php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
             server=$!
