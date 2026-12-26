@@ -14,6 +14,9 @@ with sync_playwright() as pw:
     page.locator('input[name=passwd]').fill(os.environ['FIXTURE_PASSWORD'])
     page.locator('input[name=passwd]').press("Enter")
     page.wait_for_selector("input[name=passwd]",state="detached")
+    page.on('pageerror',lambda error: print("script error",str(error)[:120]))
+    page.on('response',lambda r: print("asset",r.status,r.url.split("?")[0]) if 'dashboard.js' in r.url or 'qrcode.js' in r.url else None)
+    page.on('console',lambda msg: print("console error",msg.text[:120]) if msg.type=="error" else None)
     page.goto(admin+"index.php?option=com_bredcshortlinks&q=bulk-&bsl_domain=example.org&bsl_sort=alias")
     export = page.get_by_role("button",name="Export filtered CSV (14)")
     with page.expect_download() as download:
@@ -48,8 +51,12 @@ with sync_playwright() as pw:
     page.locator('input[name=confirm]').check()
     page.get_by_role('button',name='Move to trash').click()
     page.locator('summary',has_text='Trash').click()
-    page.locator('form',has_text='bulk-11').get_by_role('button',name='Restore disabled').click()
-    page.wait_for_selector('article[aria-label="bulk-11"]')
+    for _ in range(2):
+        if page.locator('details form',has_text='bulk-11').count(): break
+        page.locator('a[href*="trash_before="]').click()
+        page.wait_for_load_state()
+    page.locator('details form',has_text='bulk-11').get_by_role('button',name='Restore disabled').click()
+    page.get_by_text('Link updated',exact=True).wait_for()
     page.goto(admin+"index.php?option=com_actionlogs")
     assert 'moved shortlink #' in page.inner_text('body') and 'restored shortlink #' in page.inner_text('body')
     print("PASS audit trail")
