@@ -2,7 +2,7 @@ name: Shortlinks 0.4 RC1 verification
 on:
   push:
     branches: [testing]
-    paths: ['.github/workflows/beta040.yml','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-RC1.zip']
+    paths: ['.github/workflows/beta040.yml','package/script.php','task/**','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0-RC1.zip']
 permissions:
   contents: read
 jobs:
@@ -77,13 +77,18 @@ jobs:
             sql "UPDATE qa_extensions SET params='{\"qr_size\":256,\"expiry_notice\":3}' WHERE element='com_bredcshortlinks'"
             sql "INSERT INTO qa_update_sites (name,type,location,enabled) VALUES ('Legacy','extension','https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml',1); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='com_bredcshortlinks'"
           fi
+          if [[ "${{ matrix.origin }}" == beta4 ]]; then
+            sql "UPDATE qa_extensions SET enabled=0 WHERE element='bredclinkbutton' AND folder='editors-xtd'"
+          fi
           snapshot(){
             sql "SELECT id,owner_id,alias,destination,created,clicks,published,blocked,deleted FROM qa_bredcshortlinks_links; SELECT * FROM qa_bredcshortlinks_articles; SELECT enabled,params FROM qa_extensions WHERE (element='bredcshortlinks' AND folder='content') OR element='com_bredcshortlinks' ORDER BY element; SELECT location,enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks%' ORDER BY location"
           }
+          button=1
+          if [[ "${{ matrix.origin }}" == beta4 ]]; then button=0; fi
           for pass in first repeat; do
             if [[ "$pass" == repeat || "${{ matrix.origin }}" != fresh ]]; then snapshot > ../before; fi
             php cli/joomla.php extension:install --path="$pkg"
-            test "$(sql "SELECT COUNT(*) FROM qa_extensions b JOIN qa_extensions p ON p.extension_id=b.package_id WHERE b.element='bredclinkbutton' AND b.folder='editors-xtd' AND p.element='pkg_bredcshortlinks' AND b.enabled=1")" = 1
+            test "$(sql "SELECT COUNT(*) FROM qa_extensions b JOIN qa_extensions p ON p.extension_id=b.package_id WHERE b.element='bredclinkbutton' AND b.folder='editors-xtd' AND p.element='pkg_bredcshortlinks' AND b.enabled=$button")" = 1
             if [[ "${{ matrix.origin }}" == beta5 ]]; then
               test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 0
               sed -i '/main\/updates.xml/s/1$/0/' ../before
@@ -97,6 +102,18 @@ jobs:
           fi
           if [[ "${{ matrix.origin }}" == fresh ]]; then export RC_MEMBER_FIXTURE=1 MEMBER_PASSWORD="$(openssl rand -hex 22)Az!"; fi
           php "$GITHUB_WORKSPACE/tests/beta040.php"
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            # The callback tests enabled the task. Its opt-in must survive a repeat install.
+            sql "UPDATE qa_update_sites SET enabled=1 WHERE name='Legacy'; INSERT INTO qa_update_sites_extensions SELECT s.update_site_id,e.extension_id FROM qa_update_sites s JOIN qa_extensions e ON e.element='com_content' WHERE s.name='Legacy'"
+            php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 1
+            test "$(sql "SELECT enabled FROM qa_extensions WHERE element='bredclinkcare' AND folder='task'")" = 1
+            sql "DELETE m FROM qa_update_sites_extensions m JOIN qa_update_sites s USING(update_site_id) JOIN qa_extensions e USING(extension_id) WHERE s.name='Legacy' AND e.element='com_content'; UPDATE qa_update_sites SET enabled=0 WHERE location LIKE '%bredc_shortlinks/main/package-updates.xml'"
+            php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 1
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks/main/package-updates.xml'")" = 0
+            echo "PASS shared registration, disabled package feed and task opt-in"
+          fi
           if [[ "${{ matrix.origin }}" == fresh ]]; then
             sql "INSERT INTO qa_scheduler_tasks (id,title,type,execution_rules,cron_rules,state,next_execution,params,created,created_by) SELECT 909,'Shortlinks statistics','bredclinkcare.statistics',execution_rules,cron_rules,1,NOW()-INTERVAL 1 HOUR,'{}',NOW(),created_by FROM qa_scheduler_tasks WHERE id=2"
             sql "INSERT INTO qa_bredcshortlinks_daily VALUES(999999,UTC_DATE()-INTERVAL 400 DAY,7)"
