@@ -135,7 +135,7 @@ $fields = static function ($item) use ($page, $e, $search, $filter) {
                 <form class="bsl-row" method="post" action="<?= $e($action) ?>">
                     <?php $fields($record) ?>
                     <strong><?= $e($record->alias) ?></strong>
-                    <button class="btn btn-sm btn-outline-primary" name="operation" value="restore"><?= $t('RESTORE') ?></button>
+                    <button class="btn btn-sm btn-outline-primary" aria-label="<?= $t('RESTORE') ?> · <?= $e($record->alias) ?>" name="operation" value="restore"><?= $t('RESTORE') ?></button>
                 </form>
             <?php endforeach ?>
             <?php if ($before) : ?><a href="<?= $e($link($page)) ?>"><?= $t('TRASH') ?></a><?php endif ?>

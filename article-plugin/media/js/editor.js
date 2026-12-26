@@ -443,6 +443,8 @@ function openShortlink(editor) {
   add('h2','BREDC Shortlinks');
   const message = add('p',!choices.length ? box.dataset.emptyPicker : !point ? box.dataset.guard : '');
   message.setAttribute('role','alert');
+  message.id = 'bsl-picker-feedback';
+  dialog.setAttribute('aria-describedby',message.id);
   const controls = add('div','');
   const cancel = add('button',box.dataset.dismiss);
   cancel.type='button';
@@ -469,6 +471,11 @@ function openShortlink(editor) {
     });
     const input = control(box.dataset.linkLabel,'input');
     input.maxLength = 120;
+    input.setAttribute('aria-describedby',message.id);
+    input.addEventListener('input', () => {
+      input.removeAttribute('aria-invalid');
+      message.textContent='';
+    });
     input.value = point.label;
     select.autofocus = true;
     for (const mode of ['INSERT','INSERT_URL']) {

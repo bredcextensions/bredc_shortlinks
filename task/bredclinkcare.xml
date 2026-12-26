@@ -1,7 +1,7 @@
 <extension type="plugin" group="task" method="upgrade">
  <name>Task - BREDC Shortlinks</name>
  <author>BREDC Extensions</author>
- <version>0.4.0-RC1</version>
+ <version>0.4.0-RC2</version>
  <license>GNU GPL v2 or later</license>
  <description>Optional daily statistics maintenance. Enable this plugin and create a scheduled task to run it. Trashed links are retained.</description>
  <namespace path="src">Bredc\Plugin\Task\Bredclinkcare</namespace>

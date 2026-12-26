@@ -44,7 +44,7 @@ $method->invokeArgs($model,[&$rows]);
 $expected=['component'=>'BREDC Shortlinks','package'=>'BREDC Shortlinks Package','content'=>'Content - BREDC Shortlinks','editors-xtd'=>'Button - BREDC Shortlinks'];
 foreach ($rows as $row) {
     echo $row->element.' '.$row->name."\n";
-    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-RC1') throw new RuntimeException('Unexpected name or version');
+    if ($row->name!==$expected[$row->type==='plugin' ? $row->folder : $row->type] || $row->version!=='0.4.0-RC2') throw new RuntimeException('Unexpected name or version');
     unset($expected[$row->type==='plugin' ? $row->folder : $row->type]);
 }
 if ($expected) throw new RuntimeException('Missing extension');

@@ -30,10 +30,10 @@
                     </small>
                 <?php endif ?>
                 <?php if ($active) : ?>
-                    <button type="button" class="btn btn-sm btn-primary" data-copy
+                    <button type="button" class="btn btn-sm btn-primary" aria-label="<?= $t('BUTTON') ?> · <?= $e($item->alias) ?>" data-copy
                         data-ok="<?= $t('COPIED') ?>" data-fail="<?= $t('COPY') ?>"><?= $t('BUTTON') ?></button>
                     <button type="button" hidden class="btn btn-sm btn-outline-secondary"
-                        data-qr aria-controls="bsl-qr-<?= $id ?>" aria-expanded="false"><?= $t('QR') ?></button>
+                        aria-label="<?= $t('QR') ?> · <?= $e($item->alias) ?>" data-qr aria-controls="bsl-qr-<?= $id ?>" aria-expanded="false"><?= $t('QR') ?></button>
                     <span role="status"></span>
                     <div hidden data-image id="bsl-qr-<?= $id ?>">
                         <label class="d-block"><?= $t('QR_SIZE') ?>
@@ -43,8 +43,8 @@
                             <?php endforeach ?>
                             </select>
                         </label>
-                        <a data-svg class="d-block" download="<?= $e($item->alias) ?>.svg"><?= $t('SVG') ?></a>
-                        <a download="<?= $e($item->alias) ?>.png"><?= $t('DOWNLOAD') ?></a>
+                        <a aria-label="<?= $t('SVG') ?> · <?= $e($item->alias) ?>" data-svg class="d-block" download="<?= $e($item->alias) ?>.svg"><?= $t('SVG') ?></a>
+                        <a aria-label="<?= $t('DOWNLOAD') ?> · <?= $e($item->alias) ?>" download="<?= $e($item->alias) ?>.png"><?= $t('DOWNLOAD') ?></a>
                     </div>
                 <?php else : ?>
                     <span class="bsl-status"><?= $t('F_'.strtoupper($item->link_state)) ?></span>
@@ -92,20 +92,20 @@
             <div class="bsl-actions">
                 <?php if ($canEdit && ($admin || !$item->blocked)) : ?>
                     <button type="button" class="btn btn-sm btn-outline-primary"
-                        popovertarget="bsl-edit-<?= $id ?>"><?= $t('EDIT_BTN') ?></button>
+                        aria-label="<?= $t('EDIT_BTN') ?> · <?= $e($item->alias) ?>" popovertarget="bsl-edit-<?= $id ?>"><?= $t('EDIT_BTN') ?></button>
                     <form method="post" action="<?= $e($action) ?>">
                         <?php $fields($item); ?>
-                        <button class="btn btn-sm btn-outline-secondary" name="operation" value="<?= $item->published ? 'disable' : 'enable' ?>">
+                        <button class="btn btn-sm btn-outline-secondary" name="operation" aria-label="<?= $t($item->published ? 'DISABLE' : 'ENABLE') ?> · <?= $e($item->alias) ?>" value="<?= $item->published ? 'disable' : 'enable' ?>">
                             <?= $t($item->published ? 'DISABLE' : 'ENABLE') ?>
                         </button>
                         <?php if ($admin) : ?>
-                            <button class="btn btn-sm btn-outline-warning" name="operation" value="<?= $item->blocked ? 'unblock' : 'block' ?>">
+                            <button class="btn btn-sm btn-outline-warning" name="operation" aria-label="<?= $t($item->blocked ? 'UNBLOCK' : 'BLOCK') ?> · <?= $e($item->alias) ?>" value="<?= $item->blocked ? 'unblock' : 'block' ?>">
                                 <?= $t($item->blocked ? 'UNBLOCK' : 'BLOCK') ?>
                             </button>
                         <?php endif ?>
                     </form>
-                    <div popover id="bsl-edit-<?= $id ?>" class="bsl-panel">
-                        <h3><?= $t('EDIT') ?> · <?= $e($item->alias) ?></h3>
+                    <div popover role="dialog" aria-labelledby="bsl-edit-heading-<?= $id ?>" id="bsl-edit-<?= $id ?>" class="bsl-panel">
+                        <h3 id="bsl-edit-heading-<?= $id ?>"><?= $t('EDIT') ?> · <?= $e($item->alias) ?></h3>
                         <form method="post" action="<?= $e($action) ?>">
                             <?php $fields($item); ?>
                             <input class="form-control mb-3" autofocus type="url" name="destination" maxlength="2048"
@@ -119,12 +119,12 @@
                 <?php endif ?>
                 <?php if ($canDelete && ($admin || !$item->blocked)) : ?>
                     <?php if ($hasUsage && $review !== $id) : ?>
-                        <a class="btn btn-sm btn-outline-danger" href="<?= $e($link($page) . '&bsl_review=' . $id) ?>"><?= $t('DELETE_BTN') ?></a>
+                        <a class="btn btn-sm btn-outline-danger" aria-label="<?= $t('DELETE_BTN') ?> · <?= $e($item->alias) ?>" href="<?= $e($link($page) . '&bsl_review=' . $id) ?>"><?= $t('DELETE_BTN') ?></a>
                     <?php else : ?>
                     <button type="button" class="btn btn-sm btn-outline-danger"
                         popovertarget="bsl-delete-<?= $id ?>"><?= $t('DELETE_BTN') ?></button>
-                    <div popover <?= $hasUsage ? 'data-bsl-review' : '' ?> id="bsl-delete-<?= $id ?>" class="bsl-panel">
-                        <h3><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
+                    <div popover role="dialog" aria-labelledby="bsl-delete-heading-<?= $id ?>" <?= $hasUsage ? 'data-bsl-review' : '' ?> id="bsl-delete-<?= $id ?>" class="bsl-panel">
+                        <h3 id="bsl-delete-heading-<?= $id ?>"><?= $t('DELETE') ?> · <?= $e($item->alias) ?></h3>
                         <?php if (!empty($pasted[$id])) : ?>
                             <div class="alert alert-warning" role="alert"><?= $t('PASTED') ?> (<?= (int) $pasted[$id] ?>)</div>
                         <?php endif ?>
@@ -140,7 +140,7 @@
                         <?php endif ?>
                         <form method="post" action="<?= $e($action) ?>">
                             <?php $fields($item); ?>
-                            <label class="d-block mb-3"><input type="checkbox" name="confirm" value="1" required> <?= $t('CONFIRM') ?></label>
+                            <label class="d-block mb-3"><input autofocus type="checkbox" name="confirm" value="1" required> <?= $t('CONFIRM') ?></label>
                             <button class="btn btn-danger" name="operation" value="delete"><?= $t('DELETE') ?></button>
                             <button type="button" class="btn btn-secondary" popovertarget="bsl-delete-<?= $id ?>"
                                 popovertargetaction="hide"><?= $t('CLOSE') ?></button>

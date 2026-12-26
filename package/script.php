@@ -50,7 +50,7 @@ class pkg_bredcshortlinksInstallerScript
             return true;
         }
         $xml = $parent->getManifest();
-        if ((string)$xml->version === '0.4.0-RC1' && (string)($xml->updateservers->server ?? '') === self::TARGET) {
+        if ((string)$xml->version === '0.4.0-RC2' && (string)($xml->updateservers->server ?? '') === self::TARGET) {
             $this->retireDuplicate(Factory::getContainer()->get(DatabaseInterface::class));
             return true;
         }
