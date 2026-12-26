@@ -3,6 +3,7 @@
 namespace Bredc\Plugin\Content\Bredcshortlinks\Extension;
 
 defined('_JEXEC') or die;
+use Bredc\Component\Bredcshortlinks\Administrator\Policy;
 
 use Bredc\Plugin\Content\Bredcshortlinks\ArticleLinks;
 use Joomla\CMS\Component\ComponentHelper;
@@ -66,7 +67,7 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         $key = spl_object_id($event->getItem());
         unset($this->pending[$key]);
         $data = $event->getData();
-        if (!is_array($data) || (empty($data['bredc_new']) && empty($data['bredc_detect']) && empty($data['bredc_self']) && empty(array_filter((array) ($data['bredc_saved'] ?? []))))
+        if (!is_array($data) || (empty($data['bredc_attach']) && empty($data['bredc_new']) && empty($data['bredc_detect']) && empty($data['bredc_self']) && empty(array_filter((array) ($data['bredc_saved'] ?? []))))
             || !$this->allowed($event->getContext())) {
             return;
         }
@@ -84,11 +85,19 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
                     $rows[] = ['destination' => $destination];
                 }
             }
+            $attach = json_decode((string)(($data['bredc_attach'] ?? '') ?: '[]'),true,3);
+            if (!is_array($attach) || !array_is_list($attach)
+                || count($attach)+count($rows)+(int)!empty($data['bredc_self']) > Policy::limit()) {
+                throw new \InvalidArgumentException();
+            }
+            foreach ($attach as $id) if (!is_int($id) || $id<1) throw new \InvalidArgumentException();
+            $service->permitted($owner,$attach);
             $urls = $service->destinations($rows);
             $service->plan($event->getIsNew() ? 0 : (int) $event->getItem()->id, $owner, $urls);
             $this->pending[$key] = [
                 $owner, $urls, !empty($data['bredc_self']),
                 $event->getIsNew() ? [] : (array) ($data['bredc_saved'] ?? []),
+                $attach, mb_substr(trim((string)($data['bredc_suggestion'] ?? '')),0,160),
             ];
         } catch (\Throwable $error) {
             // AdminModel catches this and supplies one complete save error to both editors.
@@ -104,14 +113,14 @@ final class Bredcshortlinks extends CMSPlugin implements SubscriberInterface
         if (!isset($this->pending[$key]) || !$this->allowed($event->getContext())) {
             return;
         }
-        [$owner, $urls, $self, $remove] = $this->pending[$key];
+        [$owner, $urls, $self, $remove, $attach, $title] = $this->pending[$key];
         unset($this->pending[$key]);
         $id = (int) $event->getItem()->id;
         if ($self) {
             $urls[Uri::root() . 'index.php?option=com_content&view=article&id=' . $id] ??= '';
         }
         try {
-            (new ArticleLinks($this->getDatabase()))->save($id, $owner, $urls, $remove);
+            (new ArticleLinks($this->getDatabase()))->save($id, $owner, $urls, $remove, $attach, $title);
         } catch (\Throwable) {
             $this->warn('FAILED');
         }

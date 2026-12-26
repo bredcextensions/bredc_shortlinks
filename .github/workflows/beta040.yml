@@ -1,0 +1,174 @@
+name: Shortlinks stable 0.4.0 verification
+on:
+  push:
+    branches: ['release/0.4.0']
+    paths: ['.github/workflows/beta040.yml','package/script.php','task/**','tests/beta040*','dist/pkg_bredcshortlinks-0.4.0.zip']
+permissions:
+  contents: read
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - run: |
+          python -m pip install -q playwright
+          python tests/beta040-repair.py
+  installation:
+    strategy:
+      fail-fast: false
+      matrix:
+        origin: [rc2]
+        php: ['8.3', '8.4', '8.5']
+        cms: ['6.0.0', '6.1.0', '6.2.2']
+        db: [mysql, mariadb]
+        include:
+          - {origin: rc1, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: fresh, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: upgrade, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: beta1, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: beta2, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: beta3, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: beta4, php: '8.4', cms: '6.2.2', db: mysql}
+          - {origin: beta5, php: '8.4', cms: '6.2.2', db: mysql}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v6
+        with:
+          ref: fc965fea289dde0b021fe632f450c95550a81001
+          path: fixtures
+          sparse-checkout: dist
+          persist-credentials: false
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: mysqli, mbstring, intl, zip, gd
+      - run: |
+          set -euo pipefail
+          sha256sum -c tests/beta040.sha256
+          pkg="$PWD/dist/pkg_bredcshortlinks-0.4.0.zip"
+          python package/build.py "$RUNNER_TEMP/build.zip"
+          cmp "$pkg" "$RUNNER_TEMP/build.zip"
+          python package/verify.py "$pkg"
+          find src task article-plugin button package -name "*.php" -print0 | xargs -0 -n1 php -l
+          node --check src/media/dashboard.js
+          node --check article-plugin/media/js/editor.js
+          php tests/article-editor-access.php
+          if [[ "${{ matrix.db }}" == mariadb ]]; then
+            docker run -d --name db -e MARIADB_ROOT_PASSWORD=root -p 127.0.0.1:3306:3306 mariadb:11.4
+            export MYSQL_HOST=127.0.0.1
+            for i in {1..60}; do mysql -uroot -proot -e 'select version()' && break; sleep 1; done
+            mysql -uroot -proot -Nse 'select version()' | grep MariaDB
+          else
+            sudo systemctl start mysql
+          fi
+          mysql -uroot -proot -e 'CREATE DATABASE jtest'
+          mkdir "$RUNNER_TEMP/site"
+          cd "$RUNNER_TEMP/site"
+          curl -fsSL --retry 4 https://github.com/joomla/joomla-cms/releases/download/${{ matrix.cms }}/Joomla_${{ matrix.cms }}-Stable-Full_Package.zip -o ../joomla.zip
+          unzip -q ../joomla.zip
+          export FIXTURE_PASSWORD="$(openssl rand -hex 24)Az!"
+          php installation/joomla.php install --site-name=Shortlinks --admin-user=Tester --admin-username=testoperator --admin-password="$FIXTURE_PASSWORD" --admin-email=testing@example.org --db-type=mysqli --db-host="${MYSQL_HOST:-localhost}" --db-user=root --db-pass=root --db-name=jtest --db-prefix=qa_ --no-interaction
+          sql(){ mysql -uroot -proot -Nse "$1" jtest; }
+          if [[ "${{ matrix.origin }}" != fresh ]]; then
+            if [[ "${{ matrix.origin }}" == rc2 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-RC2.zip" ../prior.zip
+              echo "f4594bc91e44ececd910f6a637e04c5e328458a8f8e39e3272a6e817a87abc4a  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == rc1 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-RC1.zip" ../prior.zip
+              echo "01d20c4b512f935056b82ca5b0e8f24a735c6a16ec84ada3b560965bb87781d6  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta5 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-beta5.zip" ../prior.zip
+              echo "6f366450ce072d3628d87bf8ebdae7fa8f529ba7352f710b37cfbdccee24dbc7  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta4 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-beta4.zip" ../prior.zip
+              echo "76afe70fb078a1a9e3c93e2f0dc704d15c92de7e5c62500582158954ddf9adc2  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta3 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-beta3.zip" ../prior.zip
+              echo "f9a340b9cefe6111e4609450cd7bd42a6422a5af6a6e5eedc66db2d44fa22dd2  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta2 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-beta2.zip" ../prior.zip
+              echo "7cdcd142655336de69b8e79df8220823f9cdc97f0dbd1479a14821f1ea22df30  ../prior.zip" | sha256sum -c -
+            elif [[ "${{ matrix.origin }}" == beta1 ]]; then
+              cp "$GITHUB_WORKSPACE/fixtures/dist/pkg_bredcshortlinks-0.4.0-beta1.zip" ../prior.zip
+              echo "b576d103ae26ec702b31cf4892b90fe7bfd6bb0c68655a9fcae2f27d964788ac  ../prior.zip" | sha256sum -c -
+            else
+            curl -fsSL --retry 3 https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.1/pkg_bredcshortlinks-0.3.1.zip -o ../prior.zip
+            echo "5bd5873b3e8ff5ceca3f5c1b21ad23f2bc7d33f3a926beb3b7e36628c61e76ba  ../prior.zip" | sha256sum -c -
+            fi
+            php cli/joomla.php extension:install --path="$RUNNER_TEMP/prior.zip"
+            sql "INSERT INTO qa_bredcshortlinks_links (id,owner_id,alias,destination,created,clicks,published,blocked) VALUES(505,1,'legacy','https://example.org/preserved',NOW(),17,0,1)"
+            sql "INSERT INTO qa_bredcshortlinks_articles VALUES(9900,505)"
+            sql "UPDATE qa_extensions SET enabled=0 WHERE element='bredcshortlinks' AND folder='content'"
+          fi
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            sql "UPDATE qa_extensions SET params='{\"qr_size\":256,\"expiry_notice\":3}' WHERE element='com_bredcshortlinks'"
+            sql "INSERT INTO qa_update_sites (name,type,location,enabled) VALUES ('Legacy','extension','https://raw.githubusercontent.com/bredcextensions/bredc_shortlinks/main/updates.xml',1); INSERT INTO qa_update_sites_extensions SELECT LAST_INSERT_ID(),extension_id FROM qa_extensions WHERE element='com_bredcshortlinks'"
+          fi
+          if [[ "${{ matrix.origin }}" == beta4 ]]; then
+            sql "UPDATE qa_extensions SET enabled=0 WHERE element='bredclinkbutton' AND folder='editors-xtd'"
+          fi
+          snapshot(){
+            sql "SELECT id,owner_id,alias,destination,created,clicks,published,blocked,deleted FROM qa_bredcshortlinks_links; SELECT * FROM qa_bredcshortlinks_articles; SELECT enabled,params FROM qa_extensions WHERE (element='bredcshortlinks' AND folder='content') OR element='com_bredcshortlinks' ORDER BY element; SELECT location,enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks%' ORDER BY location"
+          }
+          button=1
+          if [[ "${{ matrix.origin }}" == beta4 ]]; then button=0; fi
+          for pass in first repeat; do
+            if [[ "$pass" == repeat || "${{ matrix.origin }}" != fresh ]]; then snapshot > ../before; fi
+            php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT COUNT(*) FROM qa_extensions b JOIN qa_extensions p ON p.extension_id=b.package_id WHERE b.element='bredclinkbutton' AND b.folder='editors-xtd' AND p.element='pkg_bredcshortlinks' AND b.enabled=$button")" = 1
+            if [[ "${{ matrix.origin }}" == beta5 ]]; then
+              test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 0
+              sed -i '/main\/updates.xml/s/1$/0/' ../before
+            fi
+            snapshot > ../after
+            if [[ -f ../before ]]; then diff -u ../before ../after; fi
+            test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily')" = 0
+          done
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            sql "UPDATE qa_extensions SET params='{}' WHERE element='com_bredcshortlinks'"
+          fi
+          if [[ "${{ matrix.origin }}" == fresh ]]; then export RC_MEMBER_FIXTURE=1 MEMBER_PASSWORD="$(openssl rand -hex 22)Az!"; fi
+          php "$GITHUB_WORKSPACE/tests/beta040.php"
+          if [[ "${{ matrix.origin }}" == beta5 ]]; then
+            # The callback tests enabled the task. Its opt-in must survive a repeat install.
+            sql "UPDATE qa_update_sites SET enabled=1 WHERE name='Legacy'; INSERT INTO qa_update_sites_extensions SELECT s.update_site_id,e.extension_id FROM qa_update_sites s JOIN qa_extensions e ON e.element='com_content' WHERE s.name='Legacy'"
+            php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 1
+            test "$(sql "SELECT enabled FROM qa_extensions WHERE element='bredclinkcare' AND folder='task'")" = 1
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks/main/package-updates.xml'")" = 1
+            sql "DELETE m FROM qa_update_sites_extensions m JOIN qa_update_sites s USING(update_site_id) JOIN qa_extensions e USING(extension_id) WHERE s.name='Legacy' AND e.element='com_content'; UPDATE qa_update_sites SET enabled=0 WHERE location LIKE '%bredc_shortlinks/main/package-updates.xml'"
+            php cli/joomla.php extension:install --path="$pkg"
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE name='Legacy'")" = 1
+            test "$(sql "SELECT enabled FROM qa_update_sites WHERE location LIKE '%bredc_shortlinks/main/package-updates.xml'")" = 0
+            echo "PASS shared registration, disabled package feed and task opt-in"
+          fi
+          if [[ "${{ matrix.origin }}" == fresh ]]; then
+            sql "INSERT INTO qa_scheduler_tasks (id,title,type,execution_rules,cron_rules,state,next_execution,params,created,created_by) SELECT 909,'Shortlinks statistics','bredclinkcare.statistics',execution_rules,cron_rules,1,NOW()-INTERVAL 1 HOUR,'{}',NOW(),created_by FROM qa_scheduler_tasks WHERE id=2"
+            sql "INSERT INTO qa_bredcshortlinks_daily VALUES(999999,UTC_DATE()-INTERVAL 400 DAY,7)"
+            php cli/joomla.php scheduler:run --id=909
+            test "$(sql 'SELECT COUNT(*) FROM qa_scheduler_tasks WHERE id=909 AND times_executed=1 AND last_exit_code=0 AND locked IS NULL')" = 1
+            test "$(sql 'SELECT COUNT(*) FROM qa_bredcshortlinks_daily WHERE link_id=999999')" = 0
+            echo "PASS scheduled maintenance"
+            python -m pip install -q playwright zxing-cpp pillow cairosvg
+            python -m playwright install firefox
+            # cli-server uses the request path as its base unless a site URL is provided.
+            # Keep first-login tours from navigating the disposable browser away from the test page.
+            sql "UPDATE qa_extensions SET enabled=0 WHERE type='plugin' AND folder='system' AND element='guidedtours'"
+            php cli/joomla.php config:set live_site=http://127.0.0.1:8135
+            php cli/joomla.php config:set sef=0
+            php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
+            server=$!
+            trap 'kill "$server"' EXIT
+            python "$GITHUB_WORKSPACE/tests/beta040-export.py"
+            python "$GITHUB_WORKSPACE/tests/beta040-member.py"
+            sql "UPDATE qa_assets SET rules='{}' WHERE name='com_bredcshortlinks'"
+            RESTRICTED=1 python "$GITHUB_WORKSPACE/tests/beta040-member.py"
+            sudo apt-get update -qq
+            sudo apt-get install -y -qq --no-install-recommends orca speech-dispatcher-espeak-ng at-spi2-core openbox xvfb xauth dbus-x11
+            xvfb-run -a dbus-run-session -- bash -ec 'openbox >/dev/null 2>&1 & python "$GITHUB_WORKSPACE/tests/beta040-orca.py"'
+          fi

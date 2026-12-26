@@ -80,3 +80,11 @@
     .bsl-admin .bsl-usage, .bsl-admin .bsl-actions { grid-column: 1/-1; justify-content: start; }
     .bsl-admin .bsl-count span { position: static; clip-path: none; display: block; }
 }
+.bsl .bsl-panel{max-height:88vh;overflow:auto}
+.bsl .bsl-stats{width:min(20rem,75vw);padding:.65rem;background:var(--body-bg,var(--template-bg-light,#fff));color:var(--body-color,#242424);position:relative;z-index:2;white-space:normal}
+.bsl .bsl-grid{padding-block:.5rem}
+.bsl .bsl-row{flex-wrap:wrap}
+.bsl .bsl-count{min-width:0}
+@media(max-width:760px){.bsl .bsl-grid{display:block}.bsl .bsl-head{display:none}.bsl .bsl-actions{display:flex;flex-wrap:wrap;gap:.35rem}}
+
+.bsl :focus-visible { outline: 3px solid currentColor; outline-offset: 3px; }

@@ -78,7 +78,7 @@ class pkg_bredcshortlinksInstallerScript
         $child = (int) $pair->child;
         $pkg = (int) $pair->pkg;
         $target = $db->quote(self::TARGET);
-        $rows = $db->setQuery("SELECT s.update_site_id AS id,s.location,s.enabled,s.type,x.extension_id AS owner,
+        $rows = $db->setQuery("SELECT s.update_site_id AS id,s.location,s.enabled,s.type,s.extra_query,x.extension_id AS owner,
             (SELECT COUNT(*) FROM #__update_sites_extensions m WHERE m.update_site_id=s.update_site_id) AS owners
             FROM #__update_sites s LEFT JOIN #__update_sites_extensions x USING(update_site_id)
             WHERE x.extension_id IN ($child,$pkg) OR s.location=$target FOR UPDATE")->loadObjectList();
@@ -91,8 +91,9 @@ class pkg_bredcshortlinksInstallerScript
                     throw new RuntimeException('Shortlinks package feed ownership changed during installation.');
                 }
                 $new[] = $row;
+                if (!empty($row->extra_query)) $custom = true;
             } elseif ((int) $row->owner === $child && $row->location === self::LEGACY
-                && (int) $row->owners === 1 && $row->type === 'extension') {
+                && (int) $row->owners === 1 && $row->type === 'extension' && empty($row->extra_query)) {
                 $legacy[] = $row;
             } else {
                 $custom = true;
@@ -111,6 +112,10 @@ class pkg_bredcshortlinksInstallerScript
             $map = (object) ['extension_id'=>$pkg, 'update_site_id'=>$site->update_site_id];
             $db->insertObject('#__update_sites_extensions', $map);
             $feed = (object) ['id'=>$site->update_site_id, 'enabled'=>$site->enabled];
+        }
+        // Never change an existing package preference solely because another registration is shared.
+        if ($custom && isset($this->prior[self::TARGET])) {
+            return;
         }
         if ($custom || (isset($this->prior[self::TARGET]) && !$this->prior[self::TARGET])
             || ($old && !$old->enabled && !isset($this->prior[self::TARGET]))) {

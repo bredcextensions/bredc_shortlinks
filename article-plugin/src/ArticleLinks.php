@@ -3,6 +3,7 @@
 namespace Bredc\Plugin\Content\Bredcshortlinks;
 
 defined('_JEXEC') or die;
+use Bredc\Component\Bredcshortlinks\Administrator\Policy;
 
 use Bredc\Component\Bredcshortlinks\Administrator\{LinkRules, LinkStore};
 use Joomla\Database\DatabaseInterface;
@@ -18,6 +19,17 @@ final class ArticleLinks
         return $this->db->setQuery('SELECT l.* FROM #__bredcshortlinks_links l
             JOIN #__bredcshortlinks_articles a ON a.link_id=l.id
             WHERE ' . ($includeDeleted ? '' : 'l.deleted=0 AND ') . 'a.article_id=' . $article . ' ORDER BY l.id')->loadObjectList('id');
+    }
+
+    public function permitted(int $owner, array $ids, bool $lock=false): array
+    {
+        if (!$ids) return [];
+        $ids = array_unique(array_map('intval',$ids));
+        $rows = $this->db->setQuery('SELECT * FROM #__bredcshortlinks_links WHERE owner_id='.$owner
+            .' AND deleted=0 AND blocked=0 AND published=1 AND (ends_at IS NULL OR ends_at>UTC_TIMESTAMP()) AND id IN ('
+            .implode(',',$ids).') ORDER BY id'.($lock?' FOR UPDATE':''))->loadObjectList('id');
+        if (count($rows)!==count($ids)) throw new \InvalidArgumentException();
+        return $rows;
     }
 
     public function destinations(array $rows): array
@@ -68,7 +80,7 @@ final class ArticleLinks
         return $pending;
     }
 
-    public function save(int $article, int $owner, array $urls, array $remove = []): void
+    public function save(int $article, int $owner, array $urls, array $remove = [], array $attach = [], string $title = ''): void
     {
         if ($article < 1 || $owner < 1) {
             throw new \InvalidArgumentException();
@@ -80,6 +92,15 @@ final class ArticleLinks
                 if (!$db->setQuery("SELECT id FROM $table WHERE id=$id FOR UPDATE")->loadResult()) {
                     throw new \RuntimeException();
                 }
+            }
+            $chosen = $this->permitted($owner,$attach,true);
+            if ($chosen) {
+                $existing = $this->linked($article,true);
+                foreach ($chosen as $id=>$row) {
+                    $pair = (object)['article_id'=>$article,'link_id'=>$id];
+                    if (!isset($existing[$id]) && !$db->insertObject('#__bredcshortlinks_articles',$pair)) throw new \RuntimeException();
+                }
+                $remove = array_diff($remove,array_keys($chosen));
             }
             // Unlink only from this saved article. Explicit additions on this save take precedence.
             if ($remove) {
@@ -93,7 +114,7 @@ final class ArticleLinks
             }
             foreach ($this->plan($article, $owner, $urls) as $url => $id) {
                 if (!$id) {
-                    if ((new LinkStore($db))->create($owner, $url, $urls[$url]) !== 'SAVED') {
+                    if ((new LinkStore($db))->create($owner, $url, $urls[$url], ['title'=>$title]) !== 'SAVED') {
                         throw new \RuntimeException();
                     }
                     $id = (int) $db->insertid();
@@ -149,7 +170,7 @@ final class ArticleLinks
             . '(*SKIP)(*F)|\{bredcshortlinks\s+id\s+([1-9][0-9]{0,18})(?:\s+text=(?:"([^"{}<>]{1,240})"|&quot;([^{}<>]{1,240}?)&quot;))?\}~is';
         return preg_replace_callback($pattern, static function ($match) use ($links, $route) {
             $link = $links[$match[2]] ?? null;
-            if (!$link || !$link->published || $link->blocked || !LinkRules::validAlias($link->alias)
+            if (!$link || !Policy::available($link) || !LinkRules::validAlias($link->alias)
                 || !LinkRules::validUrl($link->destination)) {
                 return '';
             }
