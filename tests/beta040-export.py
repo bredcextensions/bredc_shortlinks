@@ -14,6 +14,8 @@ with sync_playwright() as pw:
     page.locator('input[name=passwd]').fill(os.environ['FIXTURE_PASSWORD'])
     page.locator('input[name=passwd]').press("Enter")
     page.wait_for_selector("input[name=passwd]",state="detached")
+    page.locator('a[href*="com_content"]').first.wait_for(state="attached")
+    page.wait_for_load_state('networkidle')
     page.on('response',lambda r: print('asset',r.status,r.url.split('?')[0]) if 'dashboard.js' in r.url or 'qrcode.js' in r.url else None)
     page.goto(admin+"index.php?option=com_bredcshortlinks&q=bulk-&bsl_domain=example.org&bsl_sort=alias")
     export = page.get_by_role("button",name="Export filtered CSV (14)")
