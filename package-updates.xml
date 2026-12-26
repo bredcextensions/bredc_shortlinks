@@ -5,10 +5,10 @@
     <element>pkg_bredcshortlinks</element>
     <type>package</type>
     <client>site</client>
-    <version>0.3.1</version>
-    <sha256>5bd5873b3e8ff5ceca3f5c1b21ad23f2bc7d33f3a926beb3b7e36628c61e76ba</sha256>
+    <version>0.4.0</version>
+    <sha256>1600bbec86394740d828e9ac7792aa017d10a89818c14c38e8b358c815e3d72a</sha256>
     <downloads>
-      <downloadurl type="full" format="zip">https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.3.1/pkg_bredcshortlinks-0.3.1.zip</downloadurl>
+      <downloadurl type="full" format="zip">https://github.com/bredcextensions/bredc_shortlinks/releases/download/v0.4.0/pkg_bredcshortlinks-0.4.0.zip</downloadurl>
     </downloads>
     <tags>
       <tag>stable</tag>
