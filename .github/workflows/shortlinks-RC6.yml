@@ -1,13 +1,8 @@
-name: Shortlinks RC6 regressions
+name: Archived 0.3.0 Shortlinks RC6 regressions
 on:
   push:
     branches: [testing]
     paths:
-      - 'tests/*-rc6.*'
-      - 'tests/isolated-beta8.php'
-      - 'package/*rc6*'
-      - 'package/script.php'
-      - 'package/guard10.sql'
       - '.github/workflows/shortlinks-RC6.yml'
 permissions:
   contents: read
@@ -28,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          # Keep these historical fixtures together with their matching installer.
+          ref: 8e5da7d290664ae3c8329b7d2b959e921ac2deae
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:

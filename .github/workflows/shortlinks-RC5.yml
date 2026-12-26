@@ -1,15 +1,8 @@
-name: Shortlinks RC5 regressions
+name: Archived 0.3.0 Shortlinks RC5 regressions
 on:
   push:
     branches: [testing]
     paths:
-      - 'tests/*-rc5.*'
-      - 'tests/staging/rc5.xml'
-      - 'tests/isolated-beta8.php'
-      - 'package/*rc5*'
-      - 'package/script.php'
-      - 'package/guard10.sql'
-      - 'dist/pkg_bredcshortlinks-0.3.0-RC5.zip'
       - '.github/workflows/shortlinks-RC5.yml'
 permissions:
   contents: read
@@ -30,6 +23,8 @@ jobs:
     steps:
       - uses: actions/checkout@v6
         with:
+          # Keep these historical fixtures together with their matching installer.
+          ref: c678db2f0f6bfde5a2f75d32976ee79c9e8d6ddb
           persist-credentials: false
       - uses: shivammathur/setup-php@v2
         with:
