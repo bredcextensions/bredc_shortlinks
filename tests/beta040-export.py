@@ -9,14 +9,14 @@ with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=shutil.which("google-chrome"))
     page = browser.new_page(accept_downloads=True)
     page.set_default_timeout(12000)
-    page.goto(admin)
+    page.goto(admin+"index.php")
     page.locator('input[name=username]').fill('testoperator')
     page.locator('input[name=passwd]').fill(os.environ['FIXTURE_PASSWORD'])
     page.locator('input[name=passwd]').press("Enter")
     page.wait_for_selector("input[name=passwd]",state="detached")
-    page.on('pageerror',lambda error: print("script error",str(error)[:120]))
-    page.on('response',lambda r: print("asset",r.status,r.url.split("?")[0]) if 'dashboard.js' in r.url or 'qrcode.js' in r.url else None)
-    page.on('console',lambda msg: print("console error",msg.text[:120]) if msg.type=="error" else None)
+
+
+
     page.goto(admin+"index.php?option=com_bredcshortlinks&q=bulk-&bsl_domain=example.org&bsl_sort=alias")
     export = page.get_by_role("button",name="Export filtered CSV (14)")
     with page.expect_download() as download:
