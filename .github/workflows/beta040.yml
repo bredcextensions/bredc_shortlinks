@@ -84,6 +84,8 @@ jobs:
           php "$GITHUB_WORKSPACE/tests/beta040.php"
           if [[ "${{ matrix.origin }}" == fresh ]]; then
             python -m pip install -q playwright zxing-cpp pillow cairosvg
+            # cli-server uses the request path as its base unless a site URL is provided.
+            php cli/joomla.php config:set live_site=http://127.0.0.1:8135
             php -S 127.0.0.1:8135 > "$RUNNER_TEMP/web.log" 2>&1 &
             server=$!
             trap 'kill "$server"' EXIT
