@@ -1,12 +1,20 @@
 """Frontend editing on a disposable Joomla installation only."""
 from pathlib import Path
-import json, os
+import json, os, shutil
 from playwright.sync_api import sync_playwright
 root=Path(os.environ['RUNNER_TEMP'])
 assert Path.cwd()==root/'site'
 base='http://127.0.0.1:8135/index.php?'
 with sync_playwright() as pw:
-    browser=pw.firefox.launch()
+    engine=os.environ.get('MEMBER_BROWSER', 'chrome')
+    if engine == 'firefox':
+        browser=pw.firefox.launch()
+    elif engine == 'chrome':
+        chrome=shutil.which('google-chrome')
+        assert chrome, 'Google Chrome is required for the default member check'
+        browser=pw.chromium.launch(executable_path=chrome)
+    else:
+        raise ValueError('Unsupported MEMBER_BROWSER: '+engine)
     for editor,(aid,lid) in json.loads((root/'members.json').read_text()).items():
         page=browser.new_page()
         page.set_default_timeout(9000)
@@ -75,6 +83,6 @@ with sync_playwright() as pw:
         a=page.get_by_role('link',name='Båt & sjø',exact=True)
         assert 'rc-'+editor in a.get_attribute('href')
         assert 'rc-'+editor in page.locator('body').inner_text()
-        print('PASS Firefox Registered frontend',editor)
+        print('PASS Registered frontend',engine,editor)
         page.close()
     browser.close()

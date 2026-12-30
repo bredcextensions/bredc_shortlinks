@@ -19,3 +19,7 @@ Preserve existing identifiers, settings, user data and supported upgrades. Check
 Require explicit owner approval for main promotion, stable GitHub Releases, production installs, public article changes, production feed changes, real mail, commercial publication and destructive database operations. JED submissions and listing changes require separate approval. Reuse approval only within its scope.
 
 After each iteration update the internal knowledge base and handoff with the revision, installer digest if built, tests, failures, missing checks, retained state and next step. Correct failed checks. An exception leaves an unavailable check incomplete. Keep private details out of public records.
+
+## Browser qualification policy
+
+Owner policy (30 December 2026): Firefox testing is recommended, not mandatory, for desktop and mobile viewport coverage or release readiness. Missing Firefox-only coverage does not by itself block promotion or require a release-specific exception. Record it as unrun with the reason; never mark it passed. Use normally sandboxed supported alternatives where authorised. Preserve prior findings, supported behaviour, all other applicable required checks, confirmed-defect investigations and explicit promotion holds. Do not bypass sandboxing or infer release approval.
